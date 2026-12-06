@@ -1,4 +1,9 @@
 # WGsA 跨界灵感引擎（Cross-Domain Inspiration Engine）
+## 界面预览
+
+| Stage 1 | Stage 2 | Stage 3 |
+| :---: | :---: | :---: |
+| [./assets/stage1.png] | [./assets/stage2.png] | [./assets/stage3.png] |
 
 ## 模块定位
 
