@@ -3,7 +3,7 @@
 
 | Stage 1 | Stage 2 | Stage 3 |
 | :---: | :---: | :---: |
-| [./assets/stage1.png] | [./assets/stage2.png] | [./assets/stage3.png] |
+| <img src="./assets/stage1.png" width="260" /> | <img src="./assets/stage2.png" width="260" /> | <img src="./assets/stage3.png" width="260" /> |
 
 ## 模块定位
 
