@@ -21,8 +21,6 @@ An experimental laboratory exploring how **interactive interfaces**, **physical 
 ### 01. Interactive Notebook & Personal Thought Stream (`limekhaki` × `notelimekhaki` × WGsA)
 ### 核心模块 01：思维澄清笔记本与个人思想动态（[`prototypes/notebook/`](./prototypes/notebook/)）
 
-![Stage 01 Notebook Entry](./assets/stage01-notebook-entry.png)
-
 面向日常思考沉淀、问题拆解、结构化思维澄清与个人思想动态呈现的交互入口。
 
 - **Design Metaphor / 设计隐喻**
