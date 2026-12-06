@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>limekhaki — Freedom of Meaning</title>
+  <style>
+    :root {
+      /* 严格锁定的 8 个色值 */
+      --c-cream: #FFECAD;
+      --c-apricot: #F8C392;
+      --c-peach: #EBBAA7;
+      --c-pink: #E5A7B9;
+      --c-plum: #916388;
+      --c-mustard: #E0D686;
+      --c-mint: #84E188;
+      --c-olive: #BFBF6B;
+
+      /* 基于 8 色的透明叠层 */
+      --c-cream-88: rgba(255, 236, 173, 0.88);
+      --c-apricot-55: rgba(248, 195, 146, 0.55);
+      --c-peach-60: rgba(235, 186, 167, 0.6);
+      --c-pink-55: rgba(229, 167, 185, 0.55);
+      --c-plum-18: rgba(145, 99, 136, 0.18);
+      --c-plum-38: rgba(145, 99, 136, 0.38);
+      --c-plum-78: rgba(145, 99, 136, 0.78);
+      --c-mustard-65: rgba(224, 214, 134, 0.65);
+      --c-mint-45: rgba(132, 225, 136, 0.45);
+      --c-olive-50: rgba(191, 191, 107, 0.5);
+
+      /* 若本地 PNG 已紧贴笔记本边缘裁切，可改为 100% */
+      --cover-height: 380px;
+
+      /* 手绘不规则圆角预设 */
+      --sketch-radius-1: 255px 15px 225px 15px / 15px 225px 15px 255px;
+      --sketch-radius-2: 18px 240px 20px 215px / 220px 16px 235px 18px;
+      --sketch-radius-card: 28px 14px 24px 16px / 14px 26px 16px 24px;
+
+      --font-serif: "Iowan Old Style", "Songti SC", "Noto Serif SC", Georgia, serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--c-cream);
+      background-image:
+        radial-gradient(var(--c-plum-18) 1px, transparent 1px),
+        radial-gradient(circle at 18% 22%, var(--c-pink-55), transparent 44%),
+        radial-gradient(circle at 84% 78%, var(--c-mustard-65), transparent 46%),
+        radial-gradient(circle at 78% 18%, var(--c-apricot-55), transparent 40%);
+      background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
+      color: var(--c-plum);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 顶部极简手绘纸片控制栏 */
+    .hud-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 26px;
+      pointer-events: none;
+    }
+
+    .hud-bar > * {
+      pointer-events: auto;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 14px;
+      border-radius: var(--sketch-radius-1);
+      border: 1.8px solid var(--c-plum);
+      background: var(--c-cream-88);
+      box-shadow: 3px 3px 0 var(--c-olive);
+      font-family: var(--font-serif);
+      font-size: 1.02rem;
+      letter-spacing: 0.03em;
+      color: var(--c-plum);
+      cursor: pointer;
+      transform: rotate(-1.2deg);
+      transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+    }
+
+    .brand:hover {
+      transform: rotate(0.6deg) translateY(-1px);
+      box-shadow: 4px 5px 0 var(--c-pink);
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 58% 42% 64% 36% / 44% 58% 42% 56%;
+      background: var(--c-mint);
+      border: 1.5px solid var(--c-plum);
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: var(--sketch-radius-2);
+      border: 1.8px solid var(--c-plum);
+      background: var(--c-cream);
+      color: var(--c-plum);
+      box-shadow: 3px 3px 0 var(--c-olive-50);
+      cursor: pointer;
+      transform: rotate(-0.8deg);
+      transition: all 0.24s var(--ease);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .pill-btn:nth-child(even) {
+      transform: rotate(0.9deg);
+      border-radius: var(--sketch-radius-1);
+    }
+
+    .pill-btn:hover {
+      background: var(--c-apricot);
+      transform: rotate(0deg) translateY(-2px);
+      box-shadow: 4px 5px 0 var(--c-pink);
+    }
+
+    .pill-btn.is-active {
+      background: var(--c-mint-45);
+      border-color: var(--c-plum);
+      color: var(--c-plum);
+      box-shadow: 3px 3px 0 var(--c-olive);
+    }
+
+    .stage-indicator {
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      color: var(--c-plum);
+      padding: 4px 10px;
+      border-bottom: 1.5px dashed var(--c-plum-38);
+      user-select: none;
+    }
+
+    /* 主舞台 */
+    .universe-stage {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 86px 24px 80px;
+      overflow: hidden;
+    }
+
+    /* 底层手绘彩铅轮廓线 + 偶发连线 SVG */
+    #world-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .contour-path {
+      fill: none;
+      stroke: var(--c-olive);
+      stroke-width: 1.8;
+      stroke-dasharray: 7 7;
+      stroke-linecap: round;
+      opacity: 0;
+      transition: opacity 1.3s var(--ease);
+    }
+
+    body[data-stage="2"] .contour-path,
+    body[data-stage="3"] .contour-path,
+    body[data-stage="4"] .contour-path {
+      opacity: 0.55;
+    }
+
+    .synapse-line {
+      fill: none;
+      stroke-width: 2;
+      stroke-dasharray: 5 5;
+      stroke-linecap: round;
+      opacity: 0;
+      transition: opacity 0.9s var(--ease);
+    }
+
+    .synapse-line.is-visible {
+      opacity: 0.9;
+    }
+
+    /* ==================== STAGE 01 & 02: 笔记本穿入仪式 + 纸片散开 ==================== */
+    .notebook-anchor {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .notebook-stage-box {
+      position: relative;
+      width: 260px;
+      height: 310px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* STAGE 02 舒展散开的 3 层不规则手绘彩铅纸片（取代生硬的 3D rotateY） */
+    .bloom-sheet {
+      position: absolute;
+      width: 210px;
+      height: 250px;
+      border: 1.8px dashed var(--c-plum-38);
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.72) rotate(0deg);
+      transition:
+        transform 1.35s var(--ease),
+        opacity 1.15s var(--ease);
+    }
+
+    .bloom-sheet.s1 {
+      border-radius: 36px 14px 28px 18px / 16px 30px 18px 26px;
+      background: var(--c-mustard-65);
+    }
+
+    .bloom-sheet.s2 {
+      border-radius: 18px 34px 16px 30px / 28px 14px 32px 16px;
+      background: var(--c-pink-55);
+    }
+
+    .bloom-sheet.s3 {
+      border-radius: 26px 20px 34px 14px / 20px 26px 14px 30px;
+      background: var(--c-peach-60);
+    }
+
+    /* STAGE 02: 纸片向外散开浮现 */
+    body[data-stage="2"] .bloom-sheet.s1 {
+      opacity: 0.85;
+      transform: translate(-54px, -22px) rotate(-14deg) scale(1.06);
+      transition-delay: 0.05s;
+    }
+
+    body[data-stage="2"] .bloom-sheet.s2 {
+      opacity: 0.82;
+      transform: translate(52px, -14px) rotate(12deg) scale(1.08);
+      transition-delay: 0.14s;
+    }
+
+    body[data-stage="2"] .bloom-sheet.s3 {
+      opacity: 0.78;
+      transform: translate(4px, 34px) rotate(-5deg) scale(1.12);
+      transition-delay: 0.22s;
+    }
+
+    /* STAGE 03 & 04: 纸片继续向外消融，把中心完全留白 */
+    body[data-stage="3"] .bloom-sheet.s1,
+    body[data-stage="4"] .bloom-sheet.s1 {
+      opacity: 0;
+      transform: translate(-150px, -80px) rotate(-24deg) scale(1.25);
+    }
+
+    body[data-stage="3"] .bloom-sheet.s2,
+    body[data-stage="4"] .bloom-sheet.s2 {
+      opacity: 0;
+      transform: translate(150px, -60px) rotate(22deg) scale(1.25);
+    }
+
+    body[data-stage="3"] .bloom-sheet.s3,
+    body[data-stage="4"] .bloom-sheet.s3 {
+      opacity: 0;
+      transform: translate(10px, 120px) rotate(-10deg) scale(1.3);
+    }
+
+    /* 透明底 PNG 封面：STAGE 01 悬浮，STAGE 02 推近穿入并淡出 */
+    .notebook-cover {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      animation: notebookFloat 6.5s ease-in-out infinite;
+      transition:
+        transform 1.05s var(--ease),
+        opacity 0.9s var(--ease),
+        filter 0.9s var(--ease);
+    }
+
+    @keyframes notebookFloat {
+      0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+      50% { transform: translateY(-11px) rotate(1.5deg); }
+    }
+
+    body:not([data-stage="1"]) .notebook-cover {
+      animation: none;
+      transform: scale(1.16) rotate(4deg);
+      opacity: 0;
+      filter: blur(5px);
+      pointer-events: none;
+    }
+
+    .cover-img {
+  height: var(--cover-height);
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 14px 22px rgba(145, 99, 136, 0.16));
+  transition: filter 0.45s var(--ease), transform 0.45s var(--ease);
+}
+
+.notebook-cover:hover .cover-img {
+  filter: drop-shadow(0 18px 26px rgba(145, 99, 136, 0.24));
+  transform: scale(1.02);
+}
+
+    .cover-fallback {
+      display: none;
+      width: 224px;
+      height: 280px;
+      padding: 20px;
+      border-radius: var(--sketch-radius-card);
+      border: 2px dashed var(--c-plum);
+      background: var(--c-mustard);
+      box-shadow: 5px 6px 0 var(--c-olive);
+      color: var(--c-plum);
+      font-size: 0.8rem;
+      line-height: 1.6;
+      text-align: center;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .notebook-cover.is-missing .cover-img {
+      display: none;
+    }
+
+    .notebook-cover.is-missing .cover-fallback {
+      display: flex;
+    }
+
+    /* 方案 3 核心：STAGE 04 正中央的极简手绘「生长原点」印记 */
+    .origin-emblem {
+      position: absolute;
+      z-index: 6;
+      width: 78px;
+      height: 78px;
+      border-radius: 54% 46% 58% 42% / 44% 56% 44% 56%;
+      border: 1.6px dashed var(--c-plum-38);
+      background: rgba(255, 236, 173, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.65);
+      transition:
+        opacity 1s var(--ease),
+        transform 0.8s var(--ease),
+        border-color 0.35s var(--ease),
+        background 0.35s var(--ease),
+        box-shadow 0.45s var(--ease);
+    }
+
+    body[data-stage="4"] .origin-emblem {
+      opacity: 0.72;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    body[data-stage="4"] .origin-emblem:hover {
+      opacity: 1;
+      border-style: solid;
+      border-color: var(--c-plum);
+      background: var(--c-pink-55);
+      transform: scale(1.08) rotate(-4deg);
+      box-shadow: 3px 4px 0 var(--c-olive);
+    }
+
+    .origin-emblem.is-breathing {
+      opacity: 1;
+      border-color: var(--c-plum);
+      box-shadow: 0 0 0 8px var(--c-mint-45);
+      transform: scale(1.1);
+    }
+
+    .origin-label {
+      font-size: 0.62rem;
+      letter-spacing: 0.14em;
+      color: var(--c-plum);
+      text-transform: uppercase;
+    }
+
+    /* OPEN 手绘彩铅贴纸按钮 */
+    .open-action {
+      margin-top: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+    }
+
+    body:not([data-stage="1"]) .open-action {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+    }
+
+    .open-btn {
+      padding: 11px 34px;
+      border-radius: var(--sketch-radius-1);
+      border: 2px solid var(--c-plum);
+      background: var(--c-apricot);
+      color: var(--c-plum);
+      font-family: var(--font-serif);
+      font-size: 0.96rem;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      box-shadow: 4px 5px 0 var(--c-olive);
+      transform: rotate(-1.8deg);
+      cursor: pointer;
+      transition: all 0.28s var(--ease);
+    }
+
+    .open-btn:hover {
+      background: var(--c-pink);
+      transform: rotate(1.2deg) translateY(-3px);
+      box-shadow: 6px 8px 0 var(--c-mint);
+    }
+
+    .open-btn:active {
+      transform: rotate(0deg) translateY(0px);
+      box-shadow: 2px 2px 0 var(--c-olive);
+    }
+
+    .open-hint {
+      font-size: 0.78rem;
+      color: var(--c-plum-78);
+      letter-spacing: 0.05em;
+    }
+
+    /* ==================== STAGE 03 & 04: 手撕纸条游离碎片 ==================== */
+    .fragments-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .frag-node {
+      --frag-tilt: -2deg;
+      position: absolute;
+      padding: 5px 12px;
+      border-radius: 18px 6px 16px 8px / 8px 16px 6px 18px;
+      background: var(--c-cream);
+      border: 1.6px dashed var(--c-plum);
+      box-shadow: 2px 3px 0 var(--c-olive-50);
+      font-size: 0.75rem;
+      color: var(--c-plum);
+      white-space: nowrap;
+      opacity: 0;
+      transform: translate(-50%, -50%) rotate(var(--frag-tilt)) scale(0.6);
+      transition:
+        left 1.4s var(--ease),
+        top 1.4s var(--ease),
+        opacity 0.9s var(--ease),
+        transform 0.7s var(--ease),
+        box-shadow 0.5s var(--ease),
+        background 0.5s var(--ease),
+        border-color 0.5s var(--ease);
+      pointer-events: auto;
+      cursor: default;
+    }
+
+    .frag-node:nth-child(even) {
+      --frag-tilt: 2.2deg;
+      background: var(--c-apricot-55);
+      border-radius: 8px 18px 6px 16px / 16px 8px 18px 6px;
+    }
+
+    body[data-stage="3"] .frag-node,
+    body[data-stage="4"] .frag-node {
+      opacity: 0.96;
+      transform: translate(-50%, -50%) rotate(var(--frag-tilt)) scale(1);
+    }
+
+    .frag-node.is-lit {
+      border-style: solid;
+      border-color: var(--c-plum);
+      color: var(--c-plum);
+      background: var(--c-mint);
+      box-shadow: 4px 5px 0 var(--c-pink);
+      transform: translate(-50%, -50%) rotate(0deg) scale(1.1);
+    }
+
+    /* ==================== STAGE 04: 四个不规则手绘纸片空间 ==================== */
+    .worlds-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 18;
+    }
+
+    .world-card {
+      --card-tilt: -1.5deg;
+      position: absolute;
+      width: 252px;
+      padding: 22px 20px 18px;
+      border-radius: var(--sketch-radius-card);
+      border: 2px solid var(--c-plum);
+      box-shadow: 5px 6px 0 var(--c-olive);
+      cursor: pointer;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -50%) rotate(var(--card-tilt)) scale(0.84);
+      transition:
+        opacity 0.95s var(--ease),
+        transform 0.75s var(--ease),
+        border-color 0.35s var(--ease),
+        box-shadow 0.45s var(--ease);
+    }
+
+    .world-card::after {
+      content: "";
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      width: 62px;
+      height: 18px;
+      transform: translateX(-50%) rotate(-2.5deg);
+      background: var(--c-pink);
+      border: 1.2px dashed var(--c-plum-38);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    .world-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      border: 1.6px dashed var(--c-plum-38);
+      background: var(--c-cream);
+      transform: rotate(0deg);
+      transition: transform 1.2s var(--ease);
+      z-index: -1;
+    }
+
+    .world-card.sheet-expand::before {
+      transform: rotate(4.6deg) translate(7px, -5px);
+    }
+
+    body[data-stage="3"] .world-card {
+      opacity: 0.48;
+      transform: translate(-50%, -50%) rotate(var(--card-tilt)) scale(0.92);
+    }
+
+    body[data-stage="4"] .world-card {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) rotate(var(--card-tilt)) scale(1);
+    }
+
+    body[data-stage="4"] .world-card:hover {
+      transform: translate(-50%, -54%) rotate(0deg) scale(1.03);
+      box-shadow: 8px 10px 0 var(--c-mint);
+    }
+
+    .world-card.is-pulsing {
+      box-shadow: 7px 8px 0 var(--c-mint);
+    }
+
+    .world-wandering {
+      --card-tilt: -2deg;
+      left: 22%;
+      top: 28%;
+      background: linear-gradient(150deg, var(--c-mint-45) 0%, var(--c-cream) 78%);
+      border-radius: 34px 14px 26px 18px / 14px 28px 16px 26px;
+    }
+
+    .world-wandering::after {
+      background: var(--c-olive);
+      transform: translateX(-50%) rotate(2deg);
+    }
+
+    .world-gazing {
+      --card-tilt: 1.8deg;
+      left: 78%;
+      top: 28%;
+      background: linear-gradient(145deg, var(--c-pink) 0%, var(--c-cream) 82%);
+      border-radius: 16px 32px 14px 28px / 24px 14px 28px 16px;
+    }
+
+    .world-gazing::after {
+      background: var(--c-apricot);
+    }
+
+    .world-seeking {
+      --card-tilt: 1.4deg;
+      left: 22%;
+      top: 74%;
+      background:
+        repeating-linear-gradient(
+          -45deg,
+          var(--c-plum-18) 0px,
+          var(--c-plum-18) 2px,
+          transparent 2px,
+          transparent 12px
+        ),
+        var(--c-mustard);
+      border-radius: 22px 18px 30px 12px / 18px 24px 12px 26px;
+    }
+
+    .world-seeking::after {
+      background: var(--c-peach);
+      transform: translateX(-50%) rotate(-3deg);
+    }
+
+    .world-attuning {
+      --card-tilt: -1.6deg;
+      left: 78%;
+      top: 74%;
+      background: linear-gradient(145deg, var(--c-peach) 0%, var(--c-cream) 80%);
+      border-radius: 18px 26px 16px 32px / 26px 16px 24px 14px;
+    }
+
+    .world-attuning::after {
+      background: var(--c-mint);
+    }
+
+    .world-num {
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--c-plum-78);
+    }
+
+    .world-title {
+      font-family: var(--font-serif);
+      font-size: 1.34rem;
+      font-weight: 600;
+      margin: 4px 0 2px;
+      color: var(--c-plum);
+    }
+
+    .world-sub {
+      font-size: 0.78rem;
+      color: var(--c-plum-78);
+      margin-bottom: 10px;
+    }
+
+    .world-desc {
+      font-size: 0.82rem;
+      line-height: 1.58;
+      color: var(--c-plum);
+    }
+
+    .world-enter {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--c-plum);
+      letter-spacing: 0.06em;
+      border-bottom: 1.5px dashed var(--c-plum);
+    }
+
+    /* 底部 WGsA 手撕纸条入口 */
+    .wgsa-dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px) rotate(-0.6deg);
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      border-radius: var(--sketch-radius-1);
+      background: var(--c-cream);
+      border: 1.8px solid var(--c-plum);
+      box-shadow: 4px 4px 0 var(--c-olive);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.7s var(--ease);
+    }
+
+    body[data-stage="4"] .wgsa-dock {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0) rotate(-0.6deg);
+    }
+
+    .wgsa-pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 56% 44% 62% 38% / 48% 58% 42% 52%;
+      background: var(--c-mint);
+      border: 1.4px solid var(--c-plum);
+      animation: heartbeat 2.4s ease-in-out infinite;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.4); opacity: 1; }
+    }
+
+    .wgsa-dock-text {
+      font-size: 0.78rem;
+      color: var(--c-plum);
+    }
+
+    .wgsa-dock-btn {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: var(--sketch-radius-2);
+      background: var(--c-pink);
+      color: var(--c-plum);
+      border: 1.6px solid var(--c-plum);
+      box-shadow: 2px 3px 0 var(--c-olive);
+      cursor: pointer;
+      transform: rotate(1deg);
+      transition: all 0.24s var(--ease);
+    }
+
+    .wgsa-dock-btn:hover {
+      background: var(--c-apricot);
+      transform: rotate(-1deg) translateY(-2px);
+      box-shadow: 3px 4px 0 var(--c-mint);
+    }
+
+    /* ==================== 独立空间 / WGsA 手账页详情弹窗 ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: var(--c-plum-38);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s var(--ease);
+    }
+
+    .modal-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-panel {
+      position: relative;
+      width: min(640px, 100%);
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--c-cream);
+      background-image: radial-gradient(var(--c-plum-18) 1px, transparent 1px);
+      background-size: 20px 20px;
+      border: 2px solid var(--c-plum);
+      border-radius: 30px 14px 26px 18px / 14px 28px 16px 24px;
+      padding: 30px;
+      box-shadow: 8px 10px 0 var(--c-olive);
+      transform: translateY(14px) rotate(-0.6deg);
+      transition: transform 0.35s var(--ease);
+    }
+
+    .modal-backdrop.is-open .modal-panel {
+      transform: translateY(0) rotate(-0.4deg);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .modal-close {
+      padding: 6px 14px;
+      border-radius: var(--sketch-radius-1);
+      border: 1.8px solid var(--c-plum);
+      background: var(--c-apricot);
+      box-shadow: 2px 3px 0 var(--c-olive);
+      cursor: pointer;
+      font-size: 0.8rem;
+      color: var(--c-plum);
+      transform: rotate(1.5deg);
+      transition: all 0.22s var(--ease);
+    }
+
+    .modal-close:hover {
+      background: var(--c-pink);
+      transform: rotate(-1deg) translateY(-1px);
+    }
+
+    .modal-body-lead {
+      font-size: 0.94rem;
+      line-height: 1.78;
+      color: var(--c-plum);
+      margin-bottom: 20px;
+    }
+
+    .modal-entries {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .modal-entry {
+      padding: 15px 18px;
+      border-radius: 18px 10px 20px 12px / 10px 18px 12px 20px;
+      background: var(--c-peach-60);
+      border: 1.6px dashed var(--c-plum);
+      box-shadow: 3px 4px 0 var(--c-pink);
+    }
+
+    .modal-entry:nth-child(even) {
+      background: var(--c-mustard-65);
+      box-shadow: 3px 4px 0 var(--c-olive);
+    }
+
+    .modal-entry h4 {
+      font-family: var(--font-serif);
+      font-size: 1rem;
+      margin-bottom: 4px;
+      color: var(--c-plum);
+    }
+
+    .modal-entry p {
+      font-size: 0.84rem;
+      color: var(--c-plum);
+      line-height: 1.62;
+    }
+
+    .modal-footer-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 860px) {
+      :root {
+        --cover-height: 300px;
+      }
+
+      .universe-stage {
+        flex-direction: column;
+        justify-content: flex-start;
+        padding-top: 90px;
+        padding-bottom: 100px;
+      }
+
+      body[data-stage="4"] .notebook-stage-box {
+        height: 92px;
+      }
+
+      .worlds-layer {
+        position: static;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+        width: 100%;
+        max-width: 420px;
+        margin-top: 10px;
+      }
+
+      .world-card {
+        position: relative;
+        left: auto !important;
+        top: auto !important;
+        width: 100%;
+        transform: rotate(var(--card-tilt)) scale(0.95);
+      }
+
+      body[data-stage="4"] .world-card {
+        transform: rotate(var(--card-tilt)) scale(1);
+      }
+
+      body[data-stage="4"] .world-card:hover {
+        transform: rotate(0deg) translateY(-2px);
+      }
+
+      .fragments-layer {
+        display: none;
+      }
+
+      .wgsa-dock {
+        width: calc(100% - 32px);
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body data-stage="1">
+
+  <!-- 顶部极简手绘控制栏 -->
+  <header class="hud-bar">
+    <div class="brand" id="brand-reset" title="回到 STAGE 01">
+      <span class="brand-dot"></span>
+      <span>limekhaki</span>
+    </div>
+    <div class="hud-controls">
+      <span class="stage-indicator" id="stage-label">STAGE 01 · NOTEBOOK</span>
+      <button class="pill-btn" id="btn-replay" type="button">重播</button>
+      <button class="pill-btn" id="btn-skip" type="button">直达世界</button>
+      <button class="pill-btn is-active" id="btn-loop" type="button">生态运行中</button>
+    </div>
+  </header>
+
+  <!-- 四阶段交互主舞台 -->
+  <main class="universe-stage" id="stage">
+    <!-- 手绘轮廓线 + 碎片偶发连线画布 -->
+    <svg id="world-svg" aria-hidden="true">
+      <path class="contour-path" id="contour-1" d="M 120 180 Q 480 80 860 220 T 1320 200" />
+      <path class="contour-path" id="contour-2" d="M 100 580 Q 440 480 820 620 T 1340 540" />
+      <g id="synapse-group"></g>
+    </svg>
+
+    <!-- 中心笔记本与生长原点 -->
+    <section class="notebook-anchor" aria-label="Limekhaki 交互笔记本">
+      <div class="notebook-stage-box">
+        <!-- STAGE 02 舒展散开的手绘彩铅纸片 -->
+        <div class="bloom-sheet s1" aria-hidden="true"></div>
+        <div class="bloom-sheet s2" aria-hidden="true"></div>
+        <div class="bloom-sheet s3" aria-hidden="true"></div>
+
+        <!-- 你的透明底手绘 PNG 封面 -->
+        <div class="notebook-cover" id="notebook-cover" title="点击穿入笔记本">
+          <img
+            src="./notebook-cover.png"
+            alt="Limekhaki 手绘笔记本封面"
+            class="cover-img"
+            onerror="this.parentElement.classList.add('is-missing')"
+          />
+          <div class="cover-fallback">
+            <strong>未找到 notebook-cover.png</strong>
+            <span>请将你的透明底 PNG 命名为 <code>notebook-cover.png</code> 并放在与 <code>index.html</code> 同一目录。</span>
+          </div>
+        </div>
+
+        <!-- 方案 3：STAGE 04 正中央的极简「生长原点」印记（点击合上回到封面） -->
+        <button class="origin-emblem" id="origin-emblem" type="button" title="合上书页，回到封面">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 19.5C12 19.5 4.5 14.2 4.5 8.8C4.5 6.4 6.4 4.8 8.6 4.8C10.1 4.8 11.4 5.6 12 6.8C12.6 5.6 13.9 4.8 15.4 4.8C17.6 4.8 19.5 6.4 19.5 8.8C19.5 14.2 12 19.5 12 19.5Z"
+                  fill="#E5A7B9" stroke="#916388" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span class="origin-label">Origin</span>
+        </button>
+      </div>
+
+      <div class="open-action">
+        <button class="open-btn" id="btn-open" type="button">OPEN</button>
+        <p class="open-hint">点击穿入笔记本，观察世界生长</p>
+      </div>
+    </section>
+
+    <!-- 游离碎片节点层 -->
+    <div class="fragments-layer" id="fragments-layer"></div>
+
+    <!-- 四个世界空间层 -->
+    <section class="worlds-layer" id="worlds-layer" aria-label="四个探索空间">
+      <article class="world-card world-wandering" data-world="wandering" tabindex="0">
+        <span class="world-num">01 · Floating Territories</span>
+        <h2 class="world-title">Wandering</h2>
+        <p class="world-sub">漂浮领地</p>
+        <p class="world-desc">允许尚未成形的念头停靠 不必急着把每阵风钉上地图</p>
+        <span class="world-enter">进入空间 →</span>
+      </article>
+
+      <article class="world-card world-gazing" data-world="gazing" tabindex="0">
+        <span class="world-num">02 · The Reflective Chamber</span>
+        <h2 class="world-title">Gazing</h2>
+        <p class="world-sub">映照室</p>
+        <p class="world-desc">看情绪、看语言、看观察角度之间的缝隙</p>
+        <span class="world-enter">进入空间 →</span>
+      </article>
+
+      <article class="world-card world-seeking" data-world="seeking" tabindex="0">
+        <span class="world-num">03 · The Infinite Cross-section</span>
+        <h2 class="world-title">Seeking</h2>
+        <p class="world-sub">无限剖面</p>
+        <p class="world-desc">切开时间与概念 在半透明切片里继续生长</p>
+        <span class="world-enter">进入空间 →</span>
+      </article>
+
+      <article class="world-card world-attuning" data-world="attuning" tabindex="0">
+        <span class="world-num">04 · The Resonance Field</span>
+        <h2 class="world-title">Attuning</h2>
+        <p class="world-sub">共鸣场</p>
+        <p class="world-desc">留白与回声之间 保留呼吸节奏</p>
+        <span class="world-enter">进入空间 →</span>
+      </article>
+    </section>
+  </main>
+
+  <!-- 底部 WGsA 角色 L 夹层入口 -->
+  <aside class="wgsa-dock" aria-label="WGsA 意义实验室入口">
+    <span class="wgsa-pulse-dot" aria-hidden="true"></span>
+    <span class="wgsa-dock-text" id="wgsa-status">世界仍在缓慢运行中 · 偶发连线待命</span>
+    <button class="wgsa-dock-btn" id="btn-wgsa" type="button">掀开夹层 · WGsA</button>
+  </aside>
+
+  <!-- 空间详情 / WGsA 实验室弹窗 -->
+  <div class="modal-backdrop" id="space-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <div class="world-num" id="modal-badge">SPACE</div>
+          <h3 class="world-title" id="modal-title" style="font-size:1.6rem;">Title</h3>
+        </div>
+        <button class="modal-close" id="modal-close" type="button">合上书页 ×</button>
+      </div>
+      <p class="modal-body-lead" id="modal-lead"></p>
+      <div class="modal-entries" id="modal-entries"></div>
+      <div class="modal-footer-links" id="modal-links"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const WORLDS_DATA = {
+        wandering: {
+          badge: "01 · WANDERING — FLOATING TERRITORIES",
+          title: "Wandering · 漂浮领地",
+          lead: "这里没有固定路线。每一块漂浮岛屿都只承载一段尚未凝固的观察，随时可以起锚离开。",
+          href: "./spaces/wandering/index.html",
+          entries: [
+            { title: "未完成句子的停泊港", body: "把还没想透的念头放进浅粉信封，不强求当天就给出答案。" },
+            { title: "绕开既定航线的弯道", body: "在熟悉的路标旁多走十步，看看被忽略的细微质地。" }
+          ]
+        },
+        gazing: {
+          badge: "02 · GAZING — THE REFLECTIVE CHAMBER",
+          title: "Gazing · 映照室",
+          lead: "安静的镜面房间，用来观看想法如何被表达、被误解，又如何在重新凝视中显出轮廓。",
+          href: "./spaces/gazing/index.html",
+          entries: [
+            { title: "真诚与可理解之间的距离", body: "表达不只是摊开自己，更是寻找对方能够接住的语言形状。" },
+            { title: "观察而不急于裁决", body: "先看清发生了什么，再决定要不要给它贴上价值标签。" }
+          ]
+        },
+        seeking: {
+          badge: "03 · SEEKING — THE INFINITE CROSS-SECTION",
+          title: "Seeking · 无限剖面",
+          lead: "把一段经历、一种隐喻或一个概念切开，看看横截面里隐藏着哪些未被展开的维度。",
+          href: "./spaces/seeking/index.html",
+          entries: [
+            { title: "从单一叙事切向多重可能", body: "同一个事件在不同尺度下会有不同纹理，不必只保留一种解释。" },
+            { title: "提问比急着收束更有张力", body: "把好问题留在剖面上，让后续的阅读与实验自然生长。" }
+          ]
+        },
+        attuning: {
+          badge: "04 · ATTUNING — THE RESONANCE FIELD",
+          title: "Attuning · 共鸣场",
+          lead: "在柔和的频率里与世界、文本和他人保持适度连接——既不封闭成孤岛，也不在噪音中失焦。",
+          href: "./spaces/attuning/index.html",
+          entries: [
+            { title: "能量守恒与安静留白", body: "把有限的注意力留给真正值得投入的创作与对话。" },
+            { title: "克制而清晰的回声", body: "不喧哗，不讨好，只在恰当的时刻给出可回应的信号。" }
+          ]
+        },
+        wgsa: {
+          badge: "CLANDESTINE LAYER · WGsA 意义实验室",
+          title: "角色 L 与书页夹层",
+          lead: "“你又把念头折成机关了。”——掀开笔记本的透明夹层后，纯白空间里的角色 L 正看着那颗反复起跳的西西弗斯巨石。这里是把笔记本里的抽象思绪放进物理隐喻与视觉实验里演一遍的后台。",
+          href: "./thoughts/index.html",
+          entries: [
+            { title: "角色 L · 第四面墙旁白", body: "戴着黑色墨镜、透明耳罩与胸口心形屏的观察者，负责在冷静与荒诞之间替你按下实验开关。" },
+            { title: "旧站文章归档 (/thoughts/)", body: "已整理的 17 篇历史写作记录，与四个探索空间互为注解。" }
+          ]
+        }
+      };
+
+      const FRAGMENTS = [
+        { id: "f1", text: "未命名的风", group: "wandering", tx: 34, ty: 20 },
+        { id: "f2", text: "青柠苔原", group: "wandering", tx: 14, ty: 44 },
+        { id: "f3", text: "镜面折射", group: "gazing", tx: 66, ty: 19 },
+        { id: "f4", text: "此刻角度", group: "gazing", tx: 86, ty: 44 },
+        { id: "f5", text: "时间切片", group: "seeking", tx: 36, ty: 82 },
+        { id: "f6", text: "多重叙事", group: "seeking", tx: 13, ty: 58 },
+        { id: "f7", text: "微弱回声", group: "attuning", tx: 65, ty: 83 },
+        { id: "f8", text: "呼吸节奏", group: "attuning", tx: 87, ty: 59 }
+      ];
+
+      const state = {
+        stage: 1,
+        loopEnabled: true,
+        timers: [],
+        loopInterval: null
+      };
+
+      const body = document.body;
+      const stageLabel = document.getElementById("stage-label");
+      const wgsaStatus = document.getElementById("wgsa-status");
+      const fragLayer = document.getElementById("fragments-layer");
+      const synapseGroup = document.getElementById("synapse-group");
+      const btnLoop = document.getElementById("btn-loop");
+      const originEmblem = document.getElementById("origin-emblem");
+      const worldCards = Array.from(document.querySelectorAll(".world-card"));
+
+      const STAGE_NAMES = {
+        1: "STAGE 01 · NOTEBOOK",
+        2: "STAGE 02 · UNFOLDING",
+        3: "STAGE 03 · GROWING",
+        4: "STAGE 04 · LIVING WORLD"
+      };
+
+      function initFragments() {
+        fragLayer.innerHTML = "";
+        FRAGMENTS.forEach((f) => {
+          const el = document.createElement("div");
+          el.className = "frag-node";
+          el.id = f.id;
+          el.dataset.group = f.group;
+          el.textContent = f.text;
+          el.style.left = "50%";
+          el.style.top = "50%";
+          fragLayer.appendChild(el);
+        });
+      }
+
+      function clearTransitionTimers() {
+        state.timers.forEach((t) => clearTimeout(t));
+        state.timers = [];
+      }
+
+      function setStage(num) {
+        state.stage = num;
+        body.setAttribute("data-stage", String(num));
+        stageLabel.textContent = STAGE_NAMES[num];
+
+        const fragEls = Array.from(document.querySelectorAll(".frag-node"));
+        if (num === 1 || num === 2) {
+          stopLivingLoop();
+          synapseGroup.innerHTML = "";
+          fragEls.forEach((el) => {
+            el.style.left = "50%";
+            el.style.top = "50%";
+            el.classList.remove("is-lit");
+          });
+        }
+
+        if (num === 3 || num === 4) {
+          fragEls.forEach((el, idx) => {
+            const meta = FRAGMENTS[idx];
+            el.style.left = meta.tx + "%";
+            el.style.top = meta.ty + "%";
+          });
+        }
+
+        if (num === 4 && state.loopEnabled) {
+          startLivingLoop();
+        }
+      }
+
+      function startGrowthSequence() {
+        if (state.stage !== 1) return;
+        clearTransitionTimers();
+        setStage(2);
+
+        state.timers.push(setTimeout(() => {
+          setStage(3);
+          triggerSynapse();
+        }, 1150));
+
+        state.timers.push(setTimeout(() => {
+          setStage(4);
+        }, 2500));
+      }
+
+      function getCenter(el) {
+        const rect = el.getBoundingClientRect();
+        const stageRect = document.getElementById("stage").getBoundingClientRect();
+        return {
+          x: rect.left - stageRect.left + rect.width / 2,
+          y: rect.top - stageRect.top + rect.height / 2
+        };
+      }
+
+      function triggerSynapse() {
+        const nodes = Array.from(document.querySelectorAll(".frag-node")).filter(
+          (el) => el.offsetParent !== null
+        );
+        if (nodes.length < 2) return;
+
+        const a = nodes[Math.floor(Math.random() * nodes.length)];
+        let b = nodes[Math.floor(Math.random() * nodes.length)];
+        while (b === a) {
+          b = nodes[Math.floor(Math.random() * nodes.length)];
+        }
+
+        const p1 = getCenter(a);
+        const p2 = getCenter(b);
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2 - 36;
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", `M ${p1.x} ${p1.y} Q ${midX} ${midY} ${p2.x} ${p2.y}`);
+        path.setAttribute("class", "synapse-line");
+        path.setAttribute("stroke", Math.random() > 0.5 ? "#916388" : "#84E188");
+        synapseGroup.appendChild(path);
+
+        a.classList.add("is-lit");
+        b.classList.add("is-lit");
+        wgsaStatus.textContent = `偶发连线：「${a.textContent}」 ↔ 「${b.textContent}」`;
+
+        requestAnimationFrame(() => path.classList.add("is-visible"));
+
+        setTimeout(() => {
+          path.classList.remove("is-visible");
+          a.classList.remove("is-lit");
+          b.classList.remove("is-lit");
+          setTimeout(() => path.remove(), 900);
+        }, 3400);
+      }
+
+      function triggerPageBreath() {
+        const card = worldCards[Math.floor(Math.random() * worldCards.length)];
+        if (originEmblem) originEmblem.classList.add("is-breathing");
+        if (card) card.classList.add("sheet-expand");
+        wgsaStatus.textContent = `纸页微呼吸 · ${card ? card.querySelector(".world-title").textContent : "Origin"}`;
+
+        setTimeout(() => {
+          if (originEmblem) originEmblem.classList.remove("is-breathing");
+          if (card) card.classList.remove("sheet-expand");
+        }, 2600);
+      }
+
+      function triggerWorldPulse() {
+        const card = worldCards[Math.floor(Math.random() * worldCards.length)];
+        if (!card) return;
+        card.classList.add("is-pulsing");
+        wgsaStatus.textContent = `节点微光 · ${card.querySelector(".world-title").textContent} 正在呼吸`;
+        setTimeout(() => card.classList.remove("is-pulsing"), 2400);
+      }
+
+      function runEcosystemTick() {
+        if (document.hidden || state.stage !== 4 || !state.loopEnabled) return;
+        const roll = Math.random();
+        if (roll < 0.48) {
+          triggerSynapse();
+        } else if (roll < 0.78) {
+          triggerPageBreath();
+        } else {
+          triggerWorldPulse();
+        }
+      }
+
+      function startLivingLoop() {
+        stopLivingLoop();
+        state.loopInterval = setInterval(runEcosystemTick, 3600);
+        setTimeout(runEcosystemTick, 700);
+      }
+
+      function stopLivingLoop() {
+        if (state.loopInterval) {
+          clearInterval(state.loopInterval);
+          state.loopInterval = null;
+        }
+      }
+
+      const modal = document.getElementById("space-modal");
+      const modalBadge = document.getElementById("modal-badge");
+      const modalTitle = document.getElementById("modal-title");
+      const modalLead = document.getElementById("modal-lead");
+      const modalEntries = document.getElementById("modal-entries");
+      const modalLinks = document.getElementById("modal-links");
+
+      function openWorldModal(key) {
+        const data = WORLDS_DATA[key];
+        if (!data) return;
+        modalBadge.textContent = data.badge;
+        modalTitle.textContent = data.title;
+        modalLead.textContent = data.lead;
+        modalEntries.innerHTML = data.entries
+          .map((e) => `<div class="modal-entry"><h4>${e.title}</h4><p>${e.body}</p></div>`)
+          .join("");
+        modalLinks.innerHTML = `
+          <a class="pill-btn is-active" href="${data.href}">前往独立页面 (${data.href}) →</a>
+        `;
+        modal.classList.add("is-open");
+      }
+
+      function closeWorldModal() {
+        modal.classList.remove("is-open");
+      }
+
+      document.getElementById("btn-open").addEventListener("click", startGrowthSequence);
+      document.getElementById("notebook-cover").addEventListener("click", startGrowthSequence);
+
+      originEmblem.addEventListener("click", () => {
+        clearTransitionTimers();
+        setStage(1);
+      });
+
+      document.getElementById("brand-reset").addEventListener("click", () => {
+        clearTransitionTimers();
+        setStage(1);
+      });
+
+      document.getElementById("btn-replay").addEventListener("click", () => {
+        clearTransitionTimers();
+        setStage(1);
+        setTimeout(startGrowthSequence, 350);
+      });
+
+      document.getElementById("btn-skip").addEventListener("click", () => {
+        clearTransitionTimers();
+        setStage(4);
+      });
+
+      btnLoop.addEventListener("click", () => {
+        state.loopEnabled = !state.loopEnabled;
+        btnLoop.classList.toggle("is-active", state.loopEnabled);
+        btnLoop.textContent = state.loopEnabled ? "生态运行中" : "生态已暂停";
+        if (state.loopEnabled && state.stage === 4) {
+          startLivingLoop();
+        } else {
+          stopLivingLoop();
+          wgsaStatus.textContent = "生态心跳已暂停";
+        }
+      });
+
+      worldCards.forEach((card) => {
+        const open = () => openWorldModal(card.dataset.world);
+        card.addEventListener("click", open);
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            open();
+          }
+        });
+      });
+
+      document.getElementById("btn-wgsa").addEventListener("click", () => openWorldModal("wgsa"));
+      document.getElementById("modal-close").addEventListener("click", closeWorldModal);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeWorldModal();
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          stopLivingLoop();
+        } else if (state.stage === 4 && state.loopEnabled) {
+          startLivingLoop();
+        }
+      });
+
+      initFragments();
+      setStage(1);
+    })();
+  </script>
+</body>
+</html>

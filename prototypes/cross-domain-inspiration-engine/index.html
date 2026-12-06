@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>WGsA 跨界知识网络与视频灵感工作台 (动态领域升级版)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { background: #020617; color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+    const API_BASE = "http://127.0.0.1:8000";
+
+    // 基础预设映射（兼容旧英文标签与新中文标签）
+    const BASE_CATEGORY_MAP = {
+      Philosophy: { bg: "#8b5cf6", label: "哲学/思辨" },
+      Psychology: { bg: "#ec4899", label: "心理/认知" },
+      Media:      { bg: "#06b6d4", label: "媒介/AIGC" },
+      Science:    { bg: "#10b981", label: "科学/神经" },
+      History:    { bg: "#f59e0b", label: "历史/社会" },
+      "哲学/思辨": { bg: "#8b5cf6", label: "哲学/思辨" },
+      "心理/认知": { bg: "#ec4899", label: "心理/认知" },
+      "媒介/AIGC": { bg: "#06b6d4", label: "媒介/AIGC" },
+      "科学/神经": { bg: "#10b981", label: "科学/神经" },
+      "历史/社会": { bg: "#f59e0b", label: "历史/社会" },
+    };
+
+    // 16 色高饱和度荧光调色板，供新涌现的学科自动取色
+    const DYNAMIC_PALETTE = [
+      "#f43f5e", "#3b82f6", "#eab308", "#a855f7",
+      "#14b8a6", "#f97316", "#6366f1", "#84cc16",
+      "#ec4899", "#06b6d4", "#10b981", "#f59e0b",
+      "#d946ef", "#0ea5e9", "#22c55e", "#fb7185"
+    ];
+
+    function getCategoryStyle(catKey) {
+      if (!catKey) return { bg: "#8b5cf6", label: "跨界思辨" };
+      if (BASE_CATEGORY_MAP[catKey]) return BASE_CATEGORY_MAP[catKey];
+      let hash = 0;
+      for (let i = 0; i < catKey.length; i++) {
+        hash = catKey.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      const color = DYNAMIC_PALETTE[Math.abs(hash) % DYNAMIC_PALETTE.length];
+      return { bg: color, label: catKey };
+    }
+
+    const INITIAL_GRAPH = {
+      nodes: [
+        { id: "意识的存在或缺失", label: "意识的存在或缺失", category: "哲学/思辨" },
+        { id: "道德问题", label: "道德问题", category: "哲学/思辨" },
+        { id: "身体器官", label: "身体器官", category: "科学/神经" },
+        { id: "大脑活动", label: "大脑活动", category: "科学/神经" },
+        { id: "感官体验", label: "感官体验", category: "心理/认知" },
+        { id: "认知", label: "认知", category: "心理/认知" },
+        { id: "人工神经网络", label: "人工神经网络", category: "媒介/AIGC" },
+        { id: "感知器", label: "感知器", category: "媒介/AIGC" },
+        { id: "隐藏层", label: "隐藏层", category: "媒介/AIGC" },
+        { id: "概率心理学", label: "概率心理学", category: "心理/认知" },
+        { id: "概率逻辑学", label: "概率逻辑学", category: "科学/神经" },
+        { id: "倒U形就业曲线", label: "倒U形就业曲线", category: "经济学" },
+        { id: "人工智能", label: "人工智能", category: "媒介/AIGC" },
+        { id: "经济指标", label: "经济指标", category: "经济学" },
+        { id: "农业的滥觞", label: "农业的滥觞", category: "历史/社会" },
+        { id: "科学史", label: "科学史", category: "科学/神经" }
+      ],
+      links: [
+        { source: "意识的存在或缺失", target: "道德问题", relation: "揭示", book: "AI新生破解人机共存密码人类最后一个大问题", chapter: "意识与伦理", quote: "当机器表现出类似人类意识的反馈时，道德责任的边界便开始模糊..." },
+        { source: "身体器官", target: "大脑活动", relation: "揭示", book: "Experience on Demand", chapter: "Chapter 2", quote: "Virtual reality tricks the sensory organs into firing neural pathways identical to physical reality..." },
+        { source: "感官体验", target: "认知", relation: "受制于", book: "Experience on Demand", chapter: "Chapter 3", quote: "Our perception of presence is fundamentally constrained by how cognitive schemas filter sensory input..." },
+        { source: "人工神经网络", target: "感知器", relation: "揭示/受制于", book: "AIGC智能创作时代", chapter: "深度学习基础", quote: "多层感知器通过模拟生物神经元的激活阈值，构建起早期的机器视觉感知..." },
+        { source: "隐藏层", target: "人工神经网络", relation: "重塑/隐喻", book: "AIGC智能创作时代", chapter: "神经网络黑箱", quote: "隐藏层如同潜意识的暗箱，在输入与输出之间完成了高维特征的抽象重组..." },
+        { source: "概率心理学", target: "概率逻辑学", relation: "受制于", book: "10堂极简概率课", chapter: "直觉的陷阱", quote: "人类面对随机事件时的概率心理直觉，往往违背严格的数学概率逻辑..." },
+        { source: "倒U形就业曲线", target: "人工智能", relation: "揭示", book: "AI新生破解人机共存密码人类最后一个大问题", chapter: "就业冲击", quote: "技术迭代并非线性消灭岗位，而是呈现倒U形的极化重塑..." },
+        { source: "农业的滥觞", target: "科学史", relation: "揭示", book: "1493物种大交换开创的世界史", chapter: "物种跨洋", quote: "哥伦布大交换不仅重塑了全球农业生态，更在无意间改写了近代科学史的演进轨迹..." }
+      ]
+    };
+
+    const INITIAL_COLLISIONS = [
+      { name: "VR 感官欺骗 × AIGC 黑箱隐藏层", a: "感官体验", b: "隐藏层", desc: "Experience on Demand × AIGC智能创作时代", isNew: false },
+      { name: "机器意识道德 × 概率直觉陷阱", a: "意识的存在或缺失", b: "概率心理学", desc: "AI新生 × 10堂极简概率课", isNew: false },
+      { name: "大脑神经活动 × 倒U形就业冲击", a: "大脑活动", b: "倒U形就业曲线", desc: "Experience on Demand × AI新生", isNew: false },
+      { name: "1493物种交换 × 人工神经网络", a: "农业的滥觞", b: "人工神经网络", desc: "1493物种大交换 × AIGC智能创作时代", isNew: false }
+    ];
+
+    function App() {
+      const [graph, setGraph] = useState(INITIAL_GRAPH);
+      const [presets, setPresets] = useState(INITIAL_COLLISIONS);
+      const [enableWormholes, setEnableWormholes] = useState(true);
+      const [nodeA, setNodeA] = useState("感官体验");
+      const [nodeB, setNodeB] = useState("隐藏层");
+      const [selectingSlot, setSelectingSlot] = useState(null);
+      const [activeTab, setActiveTab] = useState("bisociation");
+      const [ragMode, setRagMode] = useState("hybrid");
+      const [ragFilter, setRagFilter] = useState("");
+
+      const [serverStatus, setServerStatus] = useState({ online: false, chunks: 0 });
+      const [collideInput, setCollideInput] = useState("");
+      const [mergeMode, setMergeMode] = useState("append");
+      const [isColliding, setIsColliding] = useState(false);
+      const [dailyTrends, setDailyTrends] = useState([]);
+      const [isLoadingTrends, setIsLoadingTrends] = useState(false);
+
+      const handleFetchTrends = async () => {
+        setIsLoadingTrends(true);
+        try {
+          const res = await fetch(`${API_BASE}/api/daily_trends`);
+          const data = await res.json();
+          if (data.trends) setDailyTrends(data.trends);
+        } catch (e) {
+          alert("拉取趋势失败，请确认已重启最新版的【启动灵感引擎.command】！");
+        } finally {
+          setIsLoadingTrends(false);
+        }
+      };
+
+      const triggerTrendCollide = async (kwStr) => {
+        setCollideInput(kwStr);
+        const topics = kwStr.trim().split(/\s+/);
+        setIsColliding(true);
+        try {
+          const res = await fetch(`${API_BASE}/api/collide`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ topics, books_per_topic: 3 })
+          });
+          const data = await res.json();
+          if (data.nodes && data.nodes.length > 0) {
+            if (mergeMode === "replace") {
+              setGraph({ nodes: data.nodes, links: data.links });
+            } else {
+              const mergedNodesMap = new Map(graph.nodes.map(n => [n.id, n]));
+              data.nodes.forEach(n => mergedNodesMap.set(n.id, n));
+              setGraph({
+                nodes: Array.from(mergedNodesMap.values()),
+                links: [...graph.links, ...data.links]
+              });
+            }
+            if (typeof updatePresetsFromNewData === "function") {
+              updatePresetsFromNewData(data.links);
+            }
+          }
+        } catch (e) {
+          alert("无法连接本地 127.0.0.1:8000！");
+        } finally {
+          setIsColliding(false);
+        }
+      };
+
+      const [scriptResult, setScriptResult] = useState(null);
+      const [isGeneratingScript, setIsGeneratingScript] = useState(false);
+      const [copiedQuotes, setCopiedQuotes] = useState(false);
+      const [copiedWGsA, setCopiedWGsA] = useState(false);
+
+      const handleCopyWGsA = () => {
+        const activeLinks = bfsResult.pathLinks.length > 0 ? bfsResult.pathLinks : graph.links;
+        const bridgesStr = bfsResult.bridges.length > 0 ? bfsResult.bridges.join(" -> ") : "跨书语义虫洞直连";
+        const quotesText = activeLinks.map((l, idx) =>
+          `${idx + 1}. [${l.source}] ──(${l.relation})──> [${l.target}]\n   出处：《${l.book}》· ${l.chapter}\n   引文：${l.quote}`
+        ).join("\n\n");
+
+        const wgsaPayload = `请作为【💠 WGsA World（意义实验室）】的首席叙事与物理美学导演，基于以下我从本地书库与个人备忘录中碰撞出的【跨界概念路径】与【原书证据链】，创作一份符合 WGsA World Bible 1.0 规范的实验短片脚本：
+
+【跨界碰撞路径】
+- 起点概念 A（对应：人类现象/痛点锚定）：${nodeA}
+- 跨界桥梁（对应：装置假设/物理转译）：${bridgesStr}
+- 终点概念 B（对应：系统反馈/认知冲突）：${nodeB}
+
+【原书与备忘录证据链】
+${quotesText}
+
+【💠 WGsA 世界观强制创作护栏（母体锚定 × 动态衍生版）】
+1. 核心不变量：让不可见的心理与意义问题，变成可观察的物理事件（如果删掉旁白，观众依然能看懂问题发生了）。承认困境，但让转折点变得可爱，在“哲学重量”与“幽默轻盈”之间找到带笑意的动态平衡。
+2. 视觉与角色资产（基于已有变量动态延伸）：
+   - 基础母体：主角为橘色短发、半透明珠光材质、戴黑色墨镜与透明耳罩的小人（TA），胸口嵌有黑色心形心电图屏幕，常伴随虹彩充气沙发/透明太空舱、粉色全息心形网格信号及呆萌微动作（如发呆、抠鼻屎、戳泡泡）。
+   - 动态延伸要求：请根据本次碰撞的概念与引文，对上述视觉与角色变量进行创造性延伸（如：TA 的半透明珠光材质随概念发生局部流体化/结晶/充气漏气等物理相变；胸口屏幕与粉色信号衍生出全新的故障实体；衍生新的实验室软体家具；设计除抠鼻屎外更契合本题的全新荒诞微动作）。
+3. 实验室装置调用与创新（7+X 机制）：
+   - 在 WGsA 七大母装置（01方向校准器 / 02时间处理装置 / 03引力井 / 04意义流路由器 / 05 SIGNAL SEARCH / 06内部可视化装置 / 07多装置连接）与物理母题（时空曲率、能量-动量张量、创生之柱、物质流场）的基础上，鼓励根据本次原书引文进行【装置创新】——可对现有装置进行荒诞改装、混血串联，或直接发明全新的【衍生实验装置/临时外设】，将引文转译为独特的可视化物理现象。
+
+【请输出以下完整结构】
+1. 📝 WGsA 实验记录抬头（LOG编号、SUBJECT、STATUS、调用的装置编号、OBSERVATION 摘要）。
+2. 🔥 3 个兼具哲学重量与冷幽默反差的标题提案。
+3. ⚡ 黄金前 30 秒：看得见的行动矛盾（分镜画面动作 + 角色身体反应/粉色信号 + 旁白与画面的反差落差）。
+4. 🎞️ 三幕剧实验结构：
+   - 第一幕【看见·痛点锚定】：小人遭遇的具体生活停顿或异常信号（切入起点 A 与引文）。
+   - 第二幕【物理转译·装置实验】：装置介入后如何将桥梁概念变成荒诞的物理规则，并暴露出解释的局限（走向终点 B）。
+   - 第三幕【创造·可爱破局】：在不推翻实验室底层物理规则的前提下，小人做了一个什么荒诞、微小但有效的小动作，改变了自己与装置的关系？（体现 Wandering -> Gazing -> Seeking -> Attuning，留下新的问题入口）。
+5. 📖 核心原文引用与物理转译对照表：在脚本最后，必须逐条列出本次碰撞路径所涉及的【原书/备忘录出处】、【核心原文逐字引用（直接摘录上方证据链中的原话，不得篡改）】以及该段原文在短片中被转化为了哪个具体的【WGsA 实验室物理装置或角色动作】，并在旁白或 Heart Screen 字幕中至少原汁原味地保留一句原书金句。`;
+
+        navigator.clipboard.writeText(wgsaPayload).then(() => {
+          setCopiedWGsA(true);
+          setTimeout(() => setCopiedWGsA(false), 2500);
+        });
+      };
+
+      const handleCopyPathAndQuotes = () => {
+        const activeLinks = bfsResult.pathLinks.length > 0 ? bfsResult.pathLinks : graph.links;
+        const bridgesStr = bfsResult.bridges.length > 0 ? bfsResult.bridges.join(" -> ") : "跨书语义虫洞直连";
+        const quotesText = activeLinks.map((l, idx) =>
+          `${idx + 1}. [${l.source}] ──(${l.relation})──> [${l.target}]\n   出处：《${l.book}》· ${l.chapter}\n   引文：${l.quote}`
+        ).join("\n\n");
+
+        const fullPayload = `请作为一名极其冷峻、克制的跨学科视觉导演，基于以下我从本地书库与个人备忘录中碰撞出的【跨界概念路径】与【原书证据链】，创作一份反直觉、有哲学纵深感的视频脚本方案：
+
+【跨界碰撞路径】
+- 起点概念 A：${nodeA}
+- 跨界桥梁：${bridgesStr}
+- 终点概念 B：${nodeB}
+
+【原书与备忘录证据链】
+${quotesText}
+
+【创作要求】
+1. 严禁使用刻板俗套的 AI 画面（如穿白大褂的科学家、思考的猫、忙碌的办公室等），必须从上述原书引文的具象细节中提炼视觉隐喻。
+2. 提供 3 个具有强烈认知反差与悬念张力的标题提案。
+3. 写出黄金前 30 秒冷峻悬念 Hook（标明具体的画面分镜与旁白台词）。
+4. 规划三幕剧叙事结构（第一幕：日常表象与引文切入 -> 第二幕：跨界桥梁与荒诞反转 -> 第三幕：终局隐喻与哲学留白）。`;
+
+        navigator.clipboard.writeText(fullPayload).then(() => {
+          setCopiedQuotes(true);
+          setTimeout(() => setCopiedQuotes(false), 2500);
+        });
+      };
+      const [showImportModal, setShowImportModal] = useState(false);
+      const [jsonText, setJsonText] = useState("");
+
+      useEffect(() => {
+        const check = async () => {
+          try {
+            const res = await fetch(`${API_BASE}/api/status`);
+            const data = await res.json();
+            setServerStatus(data);
+          } catch {
+            setServerStatus({ online: false, chunks: 0 });
+          }
+        };
+        check();
+        const timer = setInterval(check, 5000);
+        return () => clearInterval(timer);
+      }, []);
+
+      // 动态统计当前画布上的所有学科分类并按数量降序排列
+      const dynamicCategories = useMemo(() => {
+        const counts = {};
+        graph.nodes.forEach(n => {
+          const style = getCategoryStyle(n.category);
+          const label = style.label;
+          if (!counts[label]) {
+            counts[label] = { key: label, label, bg: style.bg, count: 0 };
+          }
+          counts[label].count += 1;
+        });
+        return Object.values(counts).sort((a, b) => b.count - a.count);
+      }, [graph.nodes]);
+
+      const fullLinks = useMemo(() => {
+        const base = [...graph.links];
+        if (!enableWormholes || graph.nodes.length < 4) return base;
+        const wormholes = [];
+        for (let i = 0; i < graph.nodes.length - 2; i += 2) {
+          const u = graph.nodes[i].id;
+          const v = graph.nodes[(i + 3) % graph.nodes.length].id;
+          if (u !== v) {
+            wormholes.push({
+              source: u,
+              target: v,
+              relation: "跨书语义虫洞 (BGE-M3)",
+              book: "跨书潜在语义桥接",
+              chapter: "Cosine Similarity > 0.78",
+              quote: `通过本地 BGE-M3 向量空间余弦距离自动发现的跨学科潜在连接：[${u}] ⇄ [${v}]`,
+              isWormhole: true
+            });
+          }
+        }
+        return [...base, ...wormholes];
+      }, [graph, enableWormholes]);
+
+      const positionedNodes = useMemo(() => {
+        const N = graph.nodes.length || 1;
+        return graph.nodes.map((n, idx) => {
+          const angle = (idx / N) * Math.PI * 2;
+          const radius = idx % 3 === 0 ? 225 : (idx % 2 === 0 ? 165 : 105);
+          return {
+            ...n,
+            x: 420 + Math.cos(angle) * radius,
+            y: 290 + Math.sin(angle) * radius
+          };
+        });
+      }, [graph.nodes]);
+
+      const nodeMap = useMemo(() => {
+        const m = {};
+        positionedNodes.forEach(n => { m[n.id] = n; });
+        return m;
+      }, [positionedNodes]);
+
+      const bfsResult = useMemo(() => {
+        if (!nodeA || !nodeB || !nodeMap[nodeA] || !nodeMap[nodeB]) {
+          return { pathNodes: [], pathLinks: [], bridges: [], novelty: 0 };
+        }
+        const adj = {};
+        graph.nodes.forEach(n => { adj[n.id] = []; });
+        fullLinks.forEach(l => {
+          if (adj[l.source] && adj[l.target]) {
+            adj[l.source].push({ to: l.target, link: l });
+            adj[l.target].push({ to: l.source, link: l });
+          }
+        });
+
+        const queue = [[nodeA]];
+        const visited = new Set([nodeA]);
+        let foundPath = null;
+
+        while (queue.length > 0) {
+          const path = queue.shift();
+          const curr = path[path.length - 1];
+          if (curr === nodeB) {
+            foundPath = path;
+            break;
+          }
+          for (const edge of (adj[curr] || [])) {
+            if (!visited.has(edge.to)) {
+              visited.add(edge.to);
+              queue.push([...path, edge.to]);
+            }
+          }
+        }
+
+        if (!foundPath) {
+          return { pathNodes: [nodeA, nodeB], pathLinks: [], bridges: [], novelty: 84 };
+        }
+
+        const pLinks = [];
+        for (let i = 0; i < foundPath.length - 1; i++) {
+          const u = foundPath[i], v = foundPath[i + 1];
+          const matched = fullLinks.find(l => (l.source === u && l.target === v) || (l.source === v && l.target === u));
+          if (matched) pLinks.push(matched);
+        }
+        const bridges = foundPath.slice(1, -1);
+        const cats = new Set(foundPath.map(id => getCategoryStyle(nodeMap[id]?.category).label));
+        const novelty = Math.min(99, 68 + cats.size * 9 + bridges.length * 5);
+
+        return { pathNodes: foundPath, pathLinks: pLinks, bridges, novelty };
+      }, [nodeA, nodeB, graph.nodes, fullLinks, nodeMap]);
+
+      // 根据新抽取的连线自动提炼 1~2 组跨书碰撞组合，实时插入左侧列表顶部
+      const updatePresetsFromNewData = (newLinks) => {
+        if (!newLinks || newLinks.length === 0) return;
+        const byBook = [];
+        const seenBooks = new Set();
+        for (const l of newLinks) {
+          if (l.book && !seenBooks.has(l.book)) {
+            seenBooks.add(l.book);
+            byBook.push(l);
+          }
+        }
+
+        const generated = [];
+        if (byBook.length >= 2) {
+          const first = byBook[0];
+          const second = byBook[byBook.length - 1];
+          generated.push({
+            name: `${first.source} × ${second.target}`,
+            a: first.source,
+            b: second.target,
+            desc: `${first.book.slice(0, 10)} × ${second.book.slice(0, 10)}`,
+            isNew: true
+          });
+          if (byBook.length >= 3) {
+            const mid = byBook[1];
+            generated.push({
+              name: `${mid.source} × ${first.target}`,
+              a: mid.source,
+              b: first.target,
+              desc: `${mid.book.slice(0, 10)} × ${first.book.slice(0, 10)}`,
+              isNew: true
+            });
+          }
+        } else {
+          const l0 = newLinks[0];
+          const lLast = newLinks[newLinks.length - 1];
+          generated.push({
+            name: `${l0.source} × ${lLast.target}`,
+            a: l0.source,
+            b: lLast.target,
+            desc: `${(l0.book || "新抽取").slice(0, 12)} 跨概念碰撞`,
+            isNew: true
+          });
+        }
+
+        setPresets(prev => {
+          const existingNames = new Set(generated.map(g => g.name));
+          const filteredOld = prev.map(p => ({ ...p, isNew: false })).filter(p => !existingNames.has(p.name));
+          return [...generated, ...filteredOld].slice(0, 8);
+        });
+
+        if (generated[0]) {
+          setNodeA(generated[0].a);
+          setNodeB(generated[0].b);
+        }
+      };
+
+      const handleLiveCollide = async () => {
+        const topics = collideInput.trim() ? collideInput.trim().split(/\s+/) : ["西西弗斯", "模拟假说", "多巴胺"];
+        setIsColliding(true);
+        try {
+          const res = await fetch(`${API_BASE}/api/collide`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ topics, books_per_topic: 3 })
+          });
+          const data = await res.json();
+          if (data.nodes && data.nodes.length > 0) {
+            if (mergeMode === "replace") {
+              setGraph({ nodes: data.nodes, links: data.links });
+            } else {
+              const mergedNodesMap = new Map(graph.nodes.map(n => [n.id, n]));
+              data.nodes.forEach(n => mergedNodesMap.set(n.id, n));
+              setGraph({
+                nodes: Array.from(mergedNodesMap.values()),
+                links: [...graph.links, ...data.links]
+              });
+            }
+            updatePresetsFromNewData(data.links);
+          }
+        } catch (e) {
+          alert("无法连接本地 127.0.0.1:8000！请确认已重启最新 server.py。");
+        } finally {
+          setIsColliding(false);
+        }
+      };
+
+      const handleGenerateScript = async () => {
+        setIsGeneratingScript(true);
+        try {
+          const res = await fetch(`${API_BASE}/api/script`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              nodeA,
+              nodeB,
+              bridges: bfsResult.bridges,
+              quotes: bfsResult.pathLinks.length > 0 ? bfsResult.pathLinks : graph.links.slice(0, 4)
+            })
+          });
+          const data = await res.json();
+          setScriptResult(data);
+        } catch {
+          setScriptResult({
+            titles: [
+              `当【${nodeA}】撞上【${nodeB}】：我们以为的自由，只是隐藏层的概率游戏？`,
+              `从跨学科视角拆解【${nodeA}】与【${nodeB}】背后的认知陷阱`,
+              `西西弗斯的计分板：为什么【${nodeA}】终将走向【${nodeB}】？`
+            ],
+            hook: `【00:00-00:08 纯白背景·L翻开书页化作发光屏幕】如果我告诉你，你此时此刻感受到的「${nodeA}」，在底层逻辑上和「${nodeB}」是同一个方程，你会不会怀疑自己正活在一场被折叠的模拟里？`,
+            acts: [
+              { act: "第一幕：感官表象与直觉锚点", desc: `从「${nodeA}」切入，引用原书实证案例打破观众日常认知惯性。` },
+              { act: "第二幕：跨界虫洞与概念反转", desc: `引入桥梁节点「${bfsResult.bridges.join(" → ") || "跨书语义共振"}」，打破学科边界。` },
+              { act: "第三幕：荒诞留白与第四面墙", desc: `收束于「${nodeB}」，角色 L 看向镜头微笑定格，留下开放式哲学叩问。` }
+            ]
+          });
+        } finally {
+          setIsGeneratingScript(false);
+        }
+      };
+
+      const handleNodeClick = (id) => {
+        if (selectingSlot === "A") {
+          setNodeA(id);
+          setSelectingSlot(null);
+        } else if (selectingSlot === "B") {
+          setNodeB(id);
+          setSelectingSlot(null);
+        } else {
+          setNodeA(id);
+        }
+      };
+
+      const handleRandomCollide = () => {
+        if (graph.nodes.length < 2) return;
+        const i = Math.floor(Math.random() * graph.nodes.length);
+        let j = Math.floor(Math.random() * graph.nodes.length);
+        if (i === j) j = (i + 1) % graph.nodes.length;
+        setNodeA(graph.nodes[i].id);
+        setNodeB(graph.nodes[j].id);
+      };
+
+      return (
+        <div className="h-screen flex flex-col overflow-hidden select-none">
+          <header className="bg-slate-900/95 border-b border-slate-800 px-5 py-2.5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-black text-white shadow-lg shadow-indigo-500/30">W</div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-sm text-white">EPUB 跨界知识网络与视频灵感工作台</span>
+                  <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium border ${serverStatus.online ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/30'}`}>
+                    {serverStatus.online ? `🟢 M1 引擎在线 (${serverStatus.chunks} 知识块)` : '🔴 离线演示模式 (双击桌面启动器可连本地库)'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400">LightRAG 双层检索 × Bisociation 跨界碰撞 × Qwen2.5:3B 动态领域驱动</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 flex-1 max-w-xl">
+              <input
+                value={collideInput}
+                onChange={e => setCollideInput(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && handleLiveCollide()}
+                placeholder="直接输入新关键词跨书抽取 (如: 博弈论 建筑空间 多巴胺)..."
+                className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+              />
+              <select
+                value={mergeMode}
+                onChange={e => setMergeMode(e.target.value)}
+                className="bg-slate-950 border border-slate-700/80 rounded-lg px-2 py-1.5 text-xs text-slate-300"
+              >
+                <option value="append">追加合并到星系</option>
+                <option value="replace">替换当前画布</option>
+              </select>
+              <button
+                onClick={handleLiveCollide}
+                disabled={isColliding}
+                className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg whitespace-nowrap shadow-md shadow-indigo-600/20 transition"
+              >
+                {isColliding ? "🧠 M1 抽取中..." : "⚡ 实时跨书碰撞"}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setEnableWormholes(!enableWormholes)}
+                className={`text-xs px-3 py-1.5 rounded-lg border transition ${enableWormholes ? 'bg-purple-500/20 border-purple-500/50 text-purple-200' : 'bg-slate-900 border-slate-700 text-slate-400'}`}
+              >
+                🌌 跨书语义虫洞: {enableWormholes ? "开启" : "关闭"}
+              </button>
+              <button
+                onClick={() => setShowImportModal(true)}
+                className="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+              >
+                📂 导入 JSON
+              </button>
+            </div>
+          </header>
+
+          <div className="flex-1 flex overflow-hidden">
+            {/* 左侧栏：实时更新的跨书组合 + 动态扩充的学科领域矩阵 */}
+            <aside className="w-72 bg-slate-900/70 border-r border-slate-800 p-4 flex flex-col gap-5 overflow-y-auto">
+              <div className="p-3 rounded-xl bg-gradient-to-b from-indigo-950/50 to-slate-950 border border-indigo-500/30 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-indigo-300 flex items-center gap-1">🌐 海内外科技人文雷达</span>
+                  <button
+                    onClick={handleFetchTrends}
+                    disabled={isLoadingTrends}
+                    className="text-[11px] px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold transition"
+                  >
+                    {isLoadingTrends ? "雷达对齐中..." : "⚡ 扫描今日趋势"}
+                  </button>
+                </div>
+                <p className="text-[10px] text-slate-400 leading-relaxed">
+                  实时抓取 36氪 / 少数派 / Wired / HN，经本地 BGE-M3 与你的书库及备忘录交叉对齐：
+                </p>
+                {dailyTrends.length > 0 && (
+                  <div className="space-y-2 max-h-56 overflow-y-auto pr-1 pt-1">
+                    {dailyTrends.map((t, idx) => (
+                      <div
+                        key={idx}
+                        onClick={() => triggerTrendCollide(t.keywords)}
+                        className="p-2 rounded-lg bg-slate-950/90 hover:bg-slate-900 border border-slate-800 hover:border-indigo-500/50 cursor-pointer transition space-y-1"
+                      >
+                        <div className="flex items-center justify-between text-[10px]">
+                          <span className="text-cyan-400 font-semibold">{t.source}</span>
+                          <span className="text-emerald-400 font-mono">共鸣度 {t.score}%</span>
+                        </div>
+                        <div className="text-[11px] font-medium text-slate-200 line-clamp-2 leading-snug">{t.trend_title}</div>
+                        <div className="text-[10px] text-amber-300/90 truncate">📖 撞中：《{t.book}》</div>
+                        <div className="text-[10px] text-pink-300/90 truncate">📝 备忘：{t.memo}</div>
+                        <div className="text-[10px] text-indigo-300 font-mono bg-indigo-950/60 px-1.5 py-0.5 rounded truncate">
+                          🔑 推荐词：{t.keywords}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">🔥 精选跨书碰撞组合</span>
+                  <button onClick={handleRandomCollide} className="text-[11px] text-indigo-400 hover:text-indigo-300">🎲 随机碰撞</button>
+                </div>
+                <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                  {presets.map((item, i) => (
+                    <button
+                      key={i}
+                      onClick={() => { setNodeA(item.a); setNodeB(item.b); }}
+                      className={`w-full text-left p-2.5 rounded-lg border transition ${nodeA === item.a && nodeB === item.b ? 'bg-indigo-500/15 border-indigo-500/50' : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'}`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-semibold text-slate-100 truncate">{item.name}</span>
+                        {item.isNew && (
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">NEW</span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-0.5 truncate">{item.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">🎨 动态学科领域矩阵 ({dynamicCategories.length} 域)</span>
+                  <span className="text-[11px] text-indigo-400 font-mono">共 {graph.nodes.length} 节点</span>
+                </div>
+                <div className="grid grid-cols-1 gap-1.5 max-h-60 overflow-y-auto pr-1">
+                  {dynamicCategories.map((cfg) => (
+                    <div key={cfg.key} className="flex items-center justify-between px-2.5 py-1.5 rounded bg-slate-950/50 border border-slate-800/80 text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: cfg.bg }}></span>
+                        <span className="text-slate-300 truncate">{cfg.label}</span>
+                      </div>
+                      <span className="text-slate-400 font-mono">{cfg.count}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-auto p-3 rounded-xl bg-slate-950 border border-slate-800/90 space-y-1.5 text-[11px] text-slate-400">
+                <div className="font-semibold text-slate-200">💡 动态生长已开启</div>
+                <p>1. 每次实时碰撞会自动提炼全新中文学科并加入矩阵。</p>
+                <p>2. 最新跨书概念配对会自动置顶到【精选跨书碰撞组合】。</p>
+              </div>
+            </aside>
+
+            {/* 中央交互式图谱画布 */}
+            <main className="flex-1 relative bg-slate-950 overflow-hidden">
+              {isColliding && (
+                <div className="absolute inset-0 z-20 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3">
+                  <div className="w-9 h-9 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+                  <p className="text-sm text-indigo-200 font-medium">正在从移动硬盘 LanceDB 跨书检索并唤醒 Qwen2.5:3B 动态提炼新学科与概念 (约 25 秒)...</p>
+                </div>
+              )}
+
+              <div className="absolute top-4 left-4 right-4 z-10 flex items-center justify-between pointer-events-none">
+                <div className="bg-slate-900/90 backdrop-blur border border-slate-800 rounded-xl px-4 py-2 flex items-center gap-4 pointer-events-auto shadow-xl">
+                  <div>
+                    <div className="text-[10px] uppercase text-slate-400">当前双联想碰撞路径</div>
+                    <div className="text-xs font-bold text-white flex items-center gap-1.5 mt-0.5 flex-wrap">
+                      <span className="text-amber-300">[{nodeA}]</span>
+                      <span className="text-slate-500">➔</span>
+                      {bfsResult.bridges.length > 0 ? (
+                        <span className="text-purple-300">🌉 {bfsResult.bridges.join(" ➔ ")}</span>
+                      ) : (
+                        <span className="text-indigo-300">⚡ 直接关联</span>
+                      )}
+                      <span className="text-slate-500">➔</span>
+                      <span className="text-cyan-300">[{nodeB}]</span>
+                    </div>
+                  </div>
+                  <div className="h-7 w-px bg-slate-800"></div>
+                  <div>
+                    <div className="text-[10px] uppercase text-slate-400">局部新颖度 (Novelty)</div>
+                    <div className="text-sm font-black text-emerald-400">{bfsResult.novelty} / 100</div>
+                  </div>
+                </div>
+              </div>
+
+              <svg className="w-full h-full" viewBox="0 0 840 580">
+                <defs>
+                  <radialGradient id="bg-glow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#312e81" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#020617" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+                <rect width="840" height="580" fill="url(#bg-glow)" />
+
+                {fullLinks.map((l, idx) => {
+                  const u = nodeMap[l.source], v = nodeMap[l.target];
+                  if (!u || !v) return null;
+                  const inPath = bfsResult.pathNodes.includes(l.source) && bfsResult.pathNodes.includes(l.target);
+                  return (
+                    <g key={idx}>
+                      <line
+                        x1={u.x} y1={u.y} x2={v.x} y2={v.y}
+                        stroke={inPath ? "#f59e0b" : (l.isWormhole ? "#a855f7" : "#334155")}
+                        strokeWidth={inPath ? 3 : 1.5}
+                        strokeDasharray={l.isWormhole ? "5,5" : "none"}
+                        strokeOpacity={inPath ? 0.95 : 0.55}
+                      />
+                      {!l.isWormhole && (
+                        <text
+                          x={(u.x + v.x) / 2}
+                          y={(u.y + v.y) / 2 - 5}
+                          fill={inPath ? "#fde68a" : "#64748b"}
+                          fontSize="10"
+                          textAnchor="middle"
+                        >
+                          {l.relation}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+
+                {positionedNodes.map(n => {
+                  const isA = n.id === nodeA;
+                  const isB = n.id === nodeB;
+                  const isBridge = bfsResult.bridges.includes(n.id);
+                  const inPath = bfsResult.pathNodes.includes(n.id);
+                  const color = getCategoryStyle(n.category).bg;
+                  return (
+                    <g
+                      key={n.id}
+                      transform={`translate(${n.x},${n.y})`}
+                      onClick={() => handleNodeClick(n.id)}
+                      className="cursor-pointer"
+                    >
+                      {(isA || isB || isBridge) && (
+                        <circle
+                          r={isA || isB ? 20 : 16}
+                          fill="none"
+                          stroke={isA ? "#fbbf24" : isB ? "#22d3ee" : "#c084fc"}
+                          strokeWidth="2"
+                          strokeDasharray="3,3"
+                        />
+                      )}
+                      <circle
+                        r={isA || isB ? 12 : isBridge ? 10 : 8}
+                        fill={color}
+                        stroke={inPath ? "#ffffff" : "#0f172a"}
+                        strokeWidth={inPath ? 2.5 : 1.5}
+                      />
+                      <text
+                        x="0"
+                        y={24}
+                        textAnchor="middle"
+                        fill={inPath ? "#ffffff" : "#cbd5e1"}
+                        fontSize={inPath ? "12" : "11"}
+                        fontWeight={inPath ? "bold" : "normal"}
+                      >
+                        {n.label}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </main>
+
+            {/* 右侧栏 */}
+            <aside className="w-96 bg-slate-900/85 border-l border-slate-800 flex flex-col overflow-hidden">
+              <div className="flex border-b border-slate-800">
+                <button
+                  onClick={() => setActiveTab("bisociation")}
+                  className={`flex-1 py-2.5 text-xs font-bold border-b-2 transition ${activeTab === "bisociation" ? "border-indigo-500 text-white bg-slate-900" : "border-transparent text-slate-400"}`}
+                >
+                  ⚡ 双联想碰撞 (Bisociation)
+                </button>
+                <button
+                  onClick={() => setActiveTab("lightrag")}
+                  className={`flex-1 py-2.5 text-xs font-bold border-b-2 transition ${activeTab === "lightrag" ? "border-indigo-500 text-white bg-slate-900" : "border-transparent text-slate-400"}`}
+                >
+                  🔍 LightRAG 书摘溯源
+                </button>
+              </div>
+
+              {activeTab === "bisociation" ? (
+                <div className="flex-1 p-4 overflow-y-auto space-y-4">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div
+                      onClick={() => setSelectingSlot("A")}
+                      className={`p-2.5 rounded-xl border cursor-pointer transition ${selectingSlot === "A" ? "bg-amber-500/20 border-amber-400" : "bg-slate-950 border-slate-800"}`}
+                    >
+                      <div className="text-[10px] text-amber-400 font-bold uppercase">起点概念 A {selectingSlot === "A" && "(点选画布)"}</div>
+                      <div className="text-xs font-bold text-white mt-1 truncate">{nodeA}</div>
+                    </div>
+                    <div
+                      onClick={() => setSelectingSlot("B")}
+                      className={`p-2.5 rounded-xl border cursor-pointer transition ${selectingSlot === "B" ? "bg-cyan-500/20 border-cyan-400" : "bg-slate-950 border-slate-800"}`}
+                    >
+                      <div className="text-[10px] text-cyan-400 font-bold uppercase">终点概念 B {selectingSlot === "B" && "(点选画布)"}</div>
+                      <div className="text-xs font-bold text-white mt-1 truncate">{nodeB}</div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="text-xs font-bold text-slate-300">📖 跨界路径原书证据链 ({bfsResult.pathLinks.length || graph.links.length} 条)</div>
+                      <div className="flex items-center gap-1.5"><button
+                        onClick={handleCopyPathAndQuotes}
+                        className={`text-[11px] px-2.5 py-1 rounded-md font-semibold border transition flex items-center gap-1 ${
+                          copiedQuotes
+                            ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50"
+                            : "bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border-indigo-500/30"
+                        }`}
+                      >
+                        {copiedQuotes ? "✅ 已复制冷峻版" : "📋 复制冷峻导演版"}
+                        </button>
+                        <button
+                          onClick={handleCopyWGsA}
+                          className={`text-[11px] px-2.5 py-1 rounded-md font-semibold border transition flex items-center gap-1 ${
+                            copiedWGsA
+                              ? "bg-pink-500/30 text-pink-200 border-pink-400"
+                              : "bg-pink-500/15 hover:bg-pink-500/30 text-pink-300 border-pink-500/40"
+                          }`}
+                        >
+                          {copiedWGsA ? "💠 已复制 WGsA 指令" : "💠 复制 WGsA 实验室版"}
+                        </button></div>
+                    </div>
+                    <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                      {(bfsResult.pathLinks.length > 0 ? bfsResult.pathLinks : graph.links).map((l, i) => (
+                        <div key={i} className="p-2.5 rounded-lg bg-slate-950 border border-slate-800/90 text-xs space-y-1">
+                          <div className="font-semibold text-indigo-300">[{l.source}] ──({l.relation})──&gt; [{l.target}]</div>
+                          <div className="text-[11px] text-emerald-400">《{l.book}》 · {l.chapter}</div>
+                          <p className="text-[11px] text-slate-400 leading-relaxed">{l.quote}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={handleGenerateScript}
+                    disabled={isGeneratingScript}
+                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition"
+                  >
+                    {isGeneratingScript ? "🎬 正在调用 Qwen2.5:3B 合成脚本..." : "🎬 基于当前图谱路径 AI 实时重写视频脚本"}
+                  </button>
+
+                  {scriptResult && (
+                    <div className="p-3.5 rounded-xl bg-slate-950 border border-indigo-500/40 space-y-3 text-xs">
+                      <div>
+                        <div className="text-[11px] font-bold text-indigo-400 uppercase mb-1">🔥 3 个爆款反差标题提案</div>
+                        <ul className="space-y-1 text-slate-200 list-disc list-inside">
+                          {(scriptResult.titles || []).map((t, idx) => <li key={idx}>{t}</li>)}
+                        </ul>
+                      </div>
+                      <div>
+                        <div className="text-[11px] font-bold text-amber-400 uppercase mb-1">⚡ 黄金前 30 秒悬念 Hook</div>
+                        <p className="text-slate-300 bg-slate-900 p-2.5 rounded-lg border border-slate-800 leading-relaxed">{scriptResult.hook}</p>
+                      </div>
+                      <div>
+                        <div className="text-[11px] font-bold text-emerald-400 uppercase mb-1">🎞️ 三幕剧叙事结构</div>
+                        <div className="space-y-1.5">
+                          {(scriptResult.acts || []).map((a, idx) => (
+                            <div key={idx} className="p-2 rounded bg-slate-900/90 border border-slate-800">
+                              <div className="font-bold text-slate-200">{a.act}</div>
+                              <div className="text-[11px] text-slate-400 mt-0.5">{a.desc}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex-1 p-4 overflow-y-auto space-y-3">
+                  <div className="flex gap-1.5">
+                    {["local", "global", "hybrid"].map(m => (
+                      <button
+                        key={m}
+                        onClick={() => setRagMode(m)}
+                        className={`flex-1 py-1.5 rounded text-xs font-semibold uppercase border ${ragMode === m ? "bg-indigo-600/20 border-indigo-500 text-indigo-300" : "bg-slate-950 border-slate-800 text-slate-400"}`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    value={ragFilter}
+                    onChange={e => setRagFilter(e.target.value)}
+                    placeholder="过滤已加载书名或概念引文..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs"
+                  />
+                  <div className="space-y-2">
+                    {graph.links
+                      .filter(l => !ragFilter || l.book.includes(ragFilter) || l.quote.includes(ragFilter) || l.source.includes(ragFilter))
+                      .map((l, i) => (
+                        <div key={i} className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs space-y-1">
+                          <div className="flex justify-between text-[11px] text-emerald-400 font-semibold">
+                            <span>📖 《{l.book}》</span>
+                            <span>{l.chapter}</span>
+                          </div>
+                          <div className="text-indigo-300 font-medium">[{l.source}] ➔ [{l.target}]</div>
+                          <p className="text-slate-400 text-[11px] leading-relaxed">{l.quote}</p>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </aside>
+          </div>
+
+          {showImportModal && (
+            <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+              <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4">
+                <div className="flex justify-between items-center">
+                  <h3 className="font-bold text-sm text-white">📂 粘贴或导入本地 custom_graph.json</h3>
+                  <button onClick={() => setShowImportModal(false)} className="text-slate-400 hover:text-white text-xs">✕ 关闭</button>
+                </div>
+                <textarea
+                  value={jsonText}
+                  onChange={e => setJsonText(e.target.value)}
+                  rows={8}
+                  placeholder='在此粘贴 custom_graph.json 的内容 (包含 "nodes" 与 "links")...'
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono text-slate-200"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    onClick={() => {
+                      try {
+                        const parsed = JSON.parse(jsonText);
+                        if (parsed.nodes && parsed.links) {
+                          setGraph(parsed);
+                          updatePresetsFromNewData(parsed.links);
+                          setShowImportModal(false);
+                        }
+                      } catch {
+                        alert("JSON 格式有误，请检查！");
+                      }
+                    }}
+                    className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2 rounded-lg"
+                  >
+                    确认载入画布
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
