@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WGsA Meaning Lab · L_TERMINAL</title>
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --panel: rgba(22, 24, 30, 0.78);
+      --border: rgba(248, 195, 146, 0.22);
+      --accent: #f8c392;
+      --accent-dim: rgba(248, 195, 146, 0.14);
+      --green: #7ee787;
+      --text: #e6e8ec;
+      --muted: #8b92a0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px),
+        var(--bg);
+      background-size: 28px 28px;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+    .terminal {
+      width: 100%;
+      max-width: 880px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.55);
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spacing: 0.08em; }
+    .dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    .dot.searching { background: #e3b341; box-shadow: 0 0 10px #e3b341; }
+    .dot.streaming { background: var(--accent); box-shadow: 0 0 12px var(--accent); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+    .controls-top { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+    .btn-ghost {
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px; cursor: pointer; font-family: inherit; font-size: 12px;
+    }
+    .btn-ghost.active { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+    #waveCanvas {
+      width: 100%; height: 68px; border-radius: 8px;
+      background: rgba(10, 11, 14, 0.72); border: 1px solid rgba(255,255,255,0.06);
+    }
+    .stream {
+      flex: 1; min-height: 320px; max-height: 52vh; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 14px; padding-right: 4px;
+    }
+    .msg { padding: 12px 14px; border-radius: 10px; line-height: 1.65; font-size: 14px; }
+    .msg.user {
+      align-self: flex-end; max-width: 80%;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    }
+    .msg.bot {
+      align-self: flex-start; width: 100%;
+      background: rgba(16, 18, 24, 0.88); border: 1px solid var(--border);
+    }
+    .sources { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .pill {
+      font-size: 11px; color: var(--accent); background: var(--accent-dim);
+      border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; cursor: help;
+    }
+    .cursor { display: inline-block; width: 8px; background: var(--accent); animation: blink 0.9s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .notice { margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .deck { display: flex; gap: 10px; align-items: flex-end; border-top: 1px solid var(--border); padding-top: 12px; }
+    textarea {
+      flex: 1; resize: none; min-height: 44px; max-height: 140px;
+      background: rgba(10, 11, 14, 0.85); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+      font-family: inherit; font-size: 14px; outline: none;
+    }
+    textarea:focus { border-color: var(--accent); }
+    .btn-send, .btn-stop {
+      border: none; border-radius: 8px; padding: 11px 16px; cursor: pointer;
+      font-family: inherit; font-size: 13px; font-weight: 600;
+    }
+    .btn-send { background: var(--accent); color: #16181e; }
+    .btn-send:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-stop { background: rgba(248, 81, 73, 0.16); color: #ff7b72; border: 1px solid rgba(248, 81, 73, 0.4); display: none; }
+  </style>
+</head>
+<body>
+  <div class="terminal">
+    <div class="header">
+      <div class="brand">
+        <span id="statusDot" class="dot"></span>
+        <span>LAB-08: TOTAL_STAKE · L_TERMINAL</span>
+        <span id="stateLabel" style="color: var(--muted)">[IDLE]</span>
+      </div>
+      <div class="controls-top">
+        <span id="modeBadge">MODE: AUTO (LOCAL → SANDBOX)</span>
+        <button id="audioBtn" class="btn-ghost" type="button">AMBIENT: OFF</button>
+      </div>
+    </div>
+
+    <canvas id="waveCanvas" width="840" height="68"></canvas>
+    <div id="stream" class="stream"></div>
+
+    <form id="inputForm" class="deck">
+      <textarea id="promptInput" rows="1" placeholder="输入观测情境或向角色 L 提问（未启动本地 8000 服务时将自动进入离线沙盒模式）..."></textarea>
+      <button id="stopBtn" class="btn-stop" type="button">STOP</button>
+      <button id="sendBtn" class="btn-send" type="submit">SEND</button>
+    </form>
+  </div>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+    const streamEl = document.getElementById("stream");
+    const statusDot = document.getElementById("statusDot");
+    const stateLabel = document.getElementById("stateLabel");
+    const modeBadge = document.getElementById("modeBadge");
+    const promptInput = document.getElementById("promptInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const audioBtn = document.getElementById("audioBtn");
+
+    let abortController = null;
+    let waveIntensity = 1.0;
+    let step = 0;
+
+    // 1. Canvas ECG / 示波器波形
+    const canvas = document.getElementById("waveCanvas");
+    const ctx = canvas.getContext("2d");
+    function drawWave() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.beginPath();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(248, 195, 146, 0.85)";
+      for (let x = 0; x < canvas.width; x++) {
+        const y = canvas.height / 2
+          + Math.sin((x + step) * 0.05) * 7 * waveIntensity
+          + Math.sin((x - step) * 0.02) * 3.5;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      step += waveIntensity > 1.2 ? 3.5 : 1.6;
+      waveIntensity += (1.0 - waveIntensity) * 0.05;
+      requestAnimationFrame(drawWave);
+    }
+    drawWave();
+
+    // 2. 低频实验室环境音 (Web Audio API 零依赖)
+    let audioCtx = null, osc = null, gainNode = null, audioOn = false;
+    audioBtn.addEventListener("click", () => {
+      if (!audioOn) {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        osc = audioCtx.createOscillator();
+        gainNode = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 58;
+        gainNode.gain.value = 0.025;
+        osc.connect(gainNode).connect(audioCtx.destination);
+        osc.start();
+        audioOn = true;
+        audioBtn.textContent = "AMBIENT: ON";
+        audioBtn.classList.add("active");
+      } else {
+        if (osc) osc.stop();
+        audioOn = false;
+        audioBtn.textContent = "AMBIENT: OFF";
+        audioBtn.classList.remove("active");
+      }
+    });
+
+    // 3. 离线兜底种子独白池
+    const SANDBOX_SEEDS = [
+      {
+        sources: [{ source: "Sandbox Seed · L_01", sentence: "观测并非静止，每一次注视都会在玻璃表面留下折射角。" }],
+        text: "【情境】本地 8000 端口未响应，终端已切换至离线观测通道。\n【独白】穿模不是系统的故障，是重力引擎在替它节省算力。当你把视线从屏幕边缘移开，那些尚未命名的念头并不会消失，只是暂时沉降成背景底噪。\n【跳跃】端口离线 -> 背景底噪 -> 视角折射\n【词库】观测通道, 背景底噪, 折射角"
+      },
+      {
+        sources: [{ source: "Sandbox Seed · L_02", sentence: "把冗余切片压缩到两句，留白反而开始发声。" }],
+        text: "【情境】进入轻量化语义切片模式（top_k = 2）。\n【独白】过度密集的引文会淹没真正的思考脉冲。只保留最锋利的两句原句作为引信，其余交给空白与波形自己去共振。\n【跳跃】切片收敛 -> 语义引信 -> 留白共振\n【词库】语义切片, 引信, 留白共振"
+      }
+    ];
+
+    function setState(state) {
+      stateLabel.textContent = `[${state}]`;
+      statusDot.className = "dot" + (state === "SEARCHING" ? " searching" : state === "STREAMING" ? " streaming" : "");
+      const busy = state !== "IDLE";
+      sendBtn.disabled = busy;
+      stopBtn.style.display = busy ? "inline-block" : "none";
+    }
+
+    function appendMessage(role, initialText = "") {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      if (role === "bot") {
+        div.innerHTML = `<div class="sources"></div><div class="body"><span class="text"></span><span class="cursor">&nbsp;</span></div><div class="notice"></div>`;
+      } else {
+        div.textContent = initialText;
+      }
+      streamEl.appendChild(div);
+      streamEl.scrollTop = streamEl.scrollHeight;
+      return div;
+    }
+
+    function renderSources(botEl, sources) {
+      const box = botEl.querySelector(".sources");
+      sources.forEach((s) => {
+        const pill = document.createElement("span");
+        pill.className = "pill";
+        pill.textContent = s.source || "Source";
+        pill.title = s.sentence || "";
+        box.appendChild(pill);
+      });
+    }
+
+    async function runOfflineFallback(botEl, query, signal) {
+      modeBadge.textContent = "MODE: SANDBOX FALLBACK";
+      const seed = SANDBOX_SEEDS[query.length % SANDBOX_SEEDS.length];
+      renderSources(botEl, seed.sources);
+      setState("STREAMING");
+      const textEl = botEl.querySelector(".text");
+      for (const ch of seed.text) {
+        if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+        textEl.textContent += ch;
+        waveIntensity = 2.4;
+        streamEl.scrollTop = streamEl.scrollHeight;
+        await new Promise((r) => setTimeout(r, 22));
+      }
+    }
+
+    async function handleSend(query) {
+      if (abortController) abortController.abort();
+      abortController = new AbortController();
+      const { signal } = abortController;
+
+      appendMessage("user", query);
+      const botEl = appendMessage("bot");
+      const textEl = botEl.querySelector(".text");
+      const noticeEl = botEl.querySelector(".notice");
+      setState("SEARCHING");
+
+      try {
+        const res = await fetch(`${API_BASE}/stream_chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query, top_k: 2 }),
+          signal
+        });
+        if (!res.ok || !res.body) throw new Error("Local stream unavailable");
+
+        modeBadge.textContent = "MODE: LOCAL RAG STREAM";
+        setState("STREAMING");
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          const chunk = decoder.decode(value, { stream: true });
+          for (const line of chunk.split("\n")) {
+            if (!line.startsWith("data: ")) continue;
+            const payload = line.slice(6).trim();
+            if (payload === "[DONE]") break;
+            try {
+              const data = JSON.parse(payload);
+              if (data.type === "sources") renderSources(botEl, data.sources || []);
+              else if (data.type === "chunk") {
+                textEl.textContent += data.text || "";
+                waveIntensity = 2.6;
+              }
+            } catch {
+              textEl.textContent += payload;
+              waveIntensity = 2.4;
+            }
+          }
+          streamEl.scrollTop = streamEl.scrollHeight;
+        }
+      } catch (err) {
+        if (err.name === "AbortError") {
+          noticeEl.textContent = "[TERMINATED BY OPERATOR]";
+        } else {
+          try {
+            await runOfflineFallback(botEl, query, signal);
+          } catch (fbErr) {
+            if (fbErr.name === "AbortError") noticeEl.textContent = "[TERMINATED BY OPERATOR]";
+          }
+        }
+      } finally {
+        const cursor = botEl.querySelector(".cursor");
+        if (cursor) cursor.remove();
+        setState("IDLE");
+        abortController = null;
+      }
+    }
+
+    stopBtn.addEventListener("click", () => { if (abortController) abortController.abort(); });
+    document.getElementById("inputForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = promptInput.value.trim();
+      if (!q || sendBtn.disabled) return;
+      promptInput.value = "";
+      handleSend(q);
+    });
+    promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById("inputForm").requestSubmit();
+      }
+    });
+  </script>
+</body>
+</html>
