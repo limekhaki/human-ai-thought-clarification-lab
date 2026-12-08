@@ -45,6 +45,17 @@ An experimental laboratory exploring how **interactive interfaces**, **physical 
   - **中文**：为 WGsA 意义实验室提供从“理论概念 → 物理隐喻 → 交互与叙事原型”的思维脚手架，支持人在回路（Human-in-the-loop）的持续澄清与迭代。
   - **English**: Serves as a cognitive scaffolding tool for the WGsA Meaning Lab, bridging theoretical concepts, physical metaphors, and interactive/narrative prototypes through iterative human-in-the-loop clarification.
 
+### 03. WGsA Meaning Lab (`prototypes/meaning lab/`)
+### 核心模块 03：WGsA 意义实验室（Meaning Lab）([`prototypes/meaning lab/`](./prototypes/meaning%20lab/))
+
+围绕意义实验室构建的原型模块，包含角色 L 交互终端与 Local RAG 网络搭建更新，支持高精度语义检索与混合推理工作流。
+- **Character L Interactive Terminal / 角色 L 交互终端**
+  - **中文**：提供面向角色 L 的专用交互终端界面，支持沉浸式对话澄清与实验室场景联动。
+  - **English**: Provides a dedicated interactive terminal for Character L, enabling immersive dialogue clarification and lab scenario integration.
+- **Local RAG Network Setup Update / Local RAG 网络搭建更新**
+  - **中文**：集成 FastAPI 本地桥接、LanceDB 两句精准检索与云端/本地双轨推理能力，实现低延迟且可追溯的知识增强响应。
+  - **English**: Integrates a FastAPI local bridge, LanceDB two-sentence precision retrieval, and cloud/local dual-track reasoning for low-latency, traceable knowledge-augmented responses.  
+
 ---
 
 ## Repository Boundaries / 仓库职责边界
