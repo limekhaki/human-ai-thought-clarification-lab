@@ -34,6 +34,7 @@ prototypes/meaning lab/
 ├── README.md          # 架构说明、网络搭建更新与运行指南
 ├── server.py          # 脱敏版 FastAPI 本地检索桥接服务（支持 1–2 句精准抽取）
 └── requirements.txt   # Python 依赖清单
+└── wgsa_l_terminal.html # 前端交互终端原型（支持在线 RAG 流式与离线沙盒双模）
 ```
 
 ## 快速启动与端口排错
@@ -51,6 +52,18 @@ prototypes/meaning lab/
    ```bash
    lsof -ti:8000 | xargs kill -9
    ```
+4. 直接用浏览器打开前端终端 `wgsa_l_terminal.html`：
+   - 双击 `prototypes/meaning lab/wgsa_l_terminal.html` 或通过浏览器 `File -> Open File` 直接打开即可使用（零构建依赖）。
+   - 若本地 `127.0.0.1:8000` 后端已启动，终端将自动连接 `/stream_chat` 进入在线流式模式（`MODE: LOCAL RAG STREAM`）；若未启动本地服务，则自动降级进入离线沙盒模式（`MODE: SANDBOX FALLBACK`）。
+
+## 前端交互终端设计（wgsa_l_terminal.html）
+
+- **深色实验室监测风格与暖橙/琥珀主调**：采用 `#0c0d10` 深色网格底纹与半透明毛玻璃终端面板，搭配暖橙/琥珀色（`#f8c392`）作为主视觉强调色，营造实验监测仪器的沉浸氛围（附带基于 Web Audio API 的 58Hz 低频环境音开关）。
+- **Canvas 心电/示波器动态波形**：顶部内置 `#waveCanvas` 实时绘制双正弦叠加示波波形；空闲时保持平稳低幅波动，在流式响应或离线打字机输出期间动态拉高 `waveIntensity` 与推进步长，直观反馈信号脉冲。
+- **打字机流式渲染与来源胶囊（Source Badges）**：消息气泡顶部自动渲染 `sources` 胶囊标签（悬停可查看匹配原句摘要），正文通过打字机节奏逐字/逐块流式追加并附带闪烁光标。
+- **三态状态机与 `AbortController` 中止控制**：明确划分 `IDLE`、`SEARCHING`、`STREAMING` 三态状态机，联动顶部状态指示灯颜色、输入框禁用态与 `SEND`/`STOP` 按钮显隐；支持通过 `AbortController` 随时中断正在进行的网络流或离线输出，并记录 `[TERMINATED BY OPERATOR]`。
+- **在线/离线双模回退机制**：默认向本地 `127.0.0.1:8000` 的 `/stream_chat` 接口发起流式检索对话；当本地 8000 端口未响应或请求异常（非用户主动中止）时，无缝回退至内置 `SANDBOX_SEEDS` 离线种子独白池，确保纯静态环境亦可完整演示。
+- **演进路线（从纯前端原型到合并 `l_rag_test.html` `top_k=2` 策略）**：从早期仅依赖本地种子独白池的纯前端单文件原型起步，逐步演进为融合 `l_rag_test.html` 中的 `top_k = 2` 轻量化检索策略——每次仅抽取最核心的 2 句原句切片作为引信与来源胶囊，在控制上下文冗余的同时保留语义张力与双模可用性。
 
 ## 脱敏与本地隔离声明
 
