@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WGsA 角色 L × 本地 LanceDB 书库联调测试 (l_rag_test)</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --panel: #12161c;
+      --panel-2: #171c24;
+      --border: #262d38;
+      --text: #e6ebf2;
+      --muted: #8b95a5;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --green: #34d399;
+      --red: #f87171;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, rgba(245, 158, 11, 0.08), transparent 45%), var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: 28px 18px 48px;
+    }
+
+    .container { max-width: 1040px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 22px;
+    }
+
+    .title-group h1 { margin: 0; font-size: 1.35rem; font-weight: 600; letter-spacing: 0.02em; }
+    .title-group p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+    .status-pill {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+    }
+    .status-pill.online { border-color: rgba(52, 211, 153, 0.4); color: var(--green); background: rgba(52, 211, 153, 0.08); }
+    .status-pill.sandbox { border-color: rgba(245, 158, 11, 0.4); color: var(--amber); background: var(--amber-soft); }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; }
+    .card-title { font-family: var(--mono); font-size: 0.85rem; color: var(--amber); text-transform: uppercase; letter-spacing: 0.05em; }
+    .meta-tag { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 6px; }
+    textarea, input[type="text"], input[type="password"] {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    textarea:focus, input:focus { border-color: var(--amber); }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .preset-btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--amber); color: var(--text); }
+
+    .config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+    button.primary { background: var(--amber); color: #111; border: none; border-radius: 8px; padding: 10px 18px; font-weight: 600; font-size: 0.92rem; cursor: pointer; }
+    button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary { background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 9px 14px; font-size: 0.88rem; cursor: pointer; }
+    button.secondary:hover { color: var(--text); border-color: var(--muted); }
+
+    .pipeline-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    @media (min-width: 860px) {
+      .pipeline-grid { grid-template-columns: 1fr 1fr; }
+      .span-2 { grid-column: span 2; }
+    }
+
+    .fragment-item { background: var(--panel-2); border-left: 3px solid var(--amber); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
+    .fragment-source { font-family: var(--mono); font-size: 0.76rem; color: var(--amber); margin-bottom: 4px; }
+    .fragment-text { font-size: 0.9rem; margin: 0; }
+
+    pre {
+      margin: 0;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .l-output-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .l-state { font-family: var(--mono); font-size: 0.8rem; color: var(--amber); margin-bottom: 8px; }
+    .l-monologue { font-size: 1.02rem; margin: 0 0 12px; }
+    .l-leap { font-size: 0.88rem; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 10px; margin-bottom: 10px; }
+    .lexicon-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .lexicon-pill { font-family: var(--mono); font-size: 0.76rem; padding: 3px 9px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); }
+    .empty-hint { color: var(--muted); font-size: 0.88rem; font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>WGsA 角色 L × 本地 LanceDB 书库联调 (PoC)</h1>
+        <p>功能验证沙盒：Top-2 书摘抽取 → Prompt 拼装 → 角色 L JSON 结构化输出</p>
+      </div>
+      <div id="modeBadge" class="status-pill">STANDBY · 等待联调</div>
+    </header>
+
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">00 · 输入与联调参数</span>
+        <span class="meta-tag">top_k = 2（防声线淹没策略）</span>
+      </div>
+
+      <label for="queryInput">情境 / 检索触发词</label>
+      <textarea id="queryInput" rows="2" placeholder="输入当下情境或模糊念头，例如：深夜失眠时看见窗外的路灯在雨里散开">深夜失眠时看见窗外的路灯在雨里散开</textarea>
+
+      <div class="preset-row">
+        <button class="preset-btn" data-q="深夜失眠时看见窗外的路灯在雨里散开">雨夜路灯</button>
+        <button class="preset-btn" data-q="在旧书店翻到一页夹着干枯银杏叶的索引卡">旧书索引卡</button>
+        <button class="preset-btn" data-q="面对空白编辑器光标闪烁却写不出第一句">光标停滞</button>
+      </div>
+
+      <div class="config-grid">
+        <div>
+          <label for="apiUrl">本地 LanceDB 桥接端点</label>
+          <input id="apiUrl" type="text" value="http://127.0.0.1:8000/api/search" />
+        </div>
+        <div>
+          <label for="geminiKey">Gemini API Key（可选，留空则走离线模拟）</label>
+          <input id="geminiKey" type="password" placeholder="AIza...（仅留存在当前浏览器内存）" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="runBtn" class="primary">启动联调测试</button>
+        <button id="abortBtn" class="secondary" disabled>中止请求</button>
+        <span id="latencyLabel" class="meta-tag"></span>
+      </div>
+    </section>
+
+    <div class="pipeline-grid">
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">01 · LanceDB Top-2 书摘原句</span>
+          <span id="searchStatus" class="meta-tag">未执行</span>
+        </div>
+        <div id="fragmentsBox">
+          <p class="empty-hint">点击「启动联调测试」后，将向本地 8000 端口发起 POST /api/search（若未启动后端则自动切换至离线沙盒样本）。</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">02 · 角色 L Prompt 拼装预览</span>
+          <span id="tokenEst" class="meta-tag">~0 tokens</span>
+        </div>
+        <pre id="promptPreview">等待注入 [环境观测碎片] ...</pre>
+      </section>
+
+      <section class="card span-2">
+        <div class="card-header">
+          <span class="card-title">03 · 角色 L 结构化 JSON 输出</span>
+          <button id="toggleJsonBtn" class="secondary">切换原始 JSON</button>
+        </div>
+        <div id="lRendered" class="l-output-box">
+          <p class="empty-hint">等待生成角色 L 的 state / monologue / leap / lexicon 结构化输出...</p>
+        </div>
+        <pre id="lRawJson" style="display: none;"></pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const SANDBOX_CORPUS = [
+      { source: "《城市光学笔记》· 散射篇", sentence: "潮湿空气里的微粒会把单点光源拉成一圈模糊的晕，人眼误以为光变大了，其实只是边界溶解了。" },
+      { source: "《记忆的建筑学》· 走廊", sentence: "失眠的人并不是在回忆过去，而是在把白天的碎片重新排列成一条能走通的走廊。" },
+      { source: "《纸页与时间》· 索引", sentence: "夹在书页里的植物标本一旦失去水分，就会把那个下午的温度永久压成二维平面。" }
+    ];
+
+    const queryInput = document.getElementById("queryInput");
+    const apiUrlInput = document.getElementById("apiUrl");
+    const geminiKeyInput = document.getElementById("geminiKey");
+    const runBtn = document.getElementById("runBtn");
+    const abortBtn = document.getElementById("abortBtn");
+    const modeBadge = document.getElementById("modeBadge");
+    const searchStatus = document.getElementById("searchStatus");
+    const fragmentsBox = document.getElementById("fragmentsBox");
+    const promptPreview = document.getElementById("promptPreview");
+    const tokenEst = document.getElementById("tokenEst");
+    const lRendered = document.getElementById("lRendered");
+    const lRawJson = document.getElementById("lRawJson");
+    const latencyLabel = document.getElementById("latencyLabel");
+    const toggleJsonBtn = document.getElementById("toggleJsonBtn");
+
+    let currentController = null;
+    let showingRaw = false;
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => { queryInput.value = btn.dataset.q; });
+    });
+
+    toggleJsonBtn.addEventListener("click", () => {
+      showingRaw = !showingRaw;
+      lRendered.style.display = showingRaw ? "none" : "block";
+      lRawJson.style.display = showingRaw ? "block" : "none";
+      toggleJsonBtn.textContent = showingRaw ? "切换卡片视图" : "切换原始 JSON";
+    });
+
+    abortBtn.addEventListener("click", () => { if (currentController) currentController.abort(); });
+
+    async function fetchTop2Fragments(query, signal) {
+      const endpoint = apiUrlInput.value.trim();
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query, top_k: 2 }),
+          signal
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const items = Array.isArray(data.results) ? data.results.slice(0, 2) : [];
+        return { mode: "online", items };
+      } catch (err) {
+        if (err.name === "AbortError") throw err;
+        return { mode: "sandbox", items: SANDBOX_CORPUS.slice(0, 2) };
+      }
+    }
+
+    function buildCharacterLPrompt(query, fragments) {
+      const envBlock = fragments
+        .map((f, i) => `[碎片${i + 1}] (${f.source || "本地书库"}): ${f.sentence || f.text || ""}`)
+        .join("\n");
+      return `System: 你是 WGsA 意义实验室的观测角色 L。保持克制、敏锐、略带第四面墙抽离感的声线。仅输出合法 JSON，包含字段：state（当前观测状态与心率）、monologue（2-3句独白）、leap（基于书摘碎片的跨界隐喻跳跃）、lexicon（3个关键词数组）。\n\n[环境观测碎片]\n${envBlock}\n\n[用户情境]\n${query}`;
+    }
+
+    async function generateCharacterLOutput(prompt, apiKey, fragments, query, signal) {
+      if (apiKey) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          }),
+          signal
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+          return JSON.parse(rawText);
+        }
+      }
+      const seedSource = fragments[0]?.source || "本地书库";
+      return {
+        state: "OBSERVING · 72 BPM",
+        monologue: `你在「${query.slice(0, 14)}」里停住了。其实不是信号变弱了，而是边界在潮湿里散开，让你误以为自己看不清。`,
+        leap: `借用 ${seedSource} 的光学折射逻辑：把无法聚焦的焦虑，转译成一次主动的景深切换。`,
+        lexicon: ["边界溶解", "观测折射", "低频驻留"]
+      };
+    }
+
+    function renderFragments(items) {
+      if (!items.length) {
+        fragmentsBox.innerHTML = `<p class="empty-hint">未检索到匹配的书摘切片。</p>`;
+        return;
+      }
+      fragmentsBox.innerHTML = items.map((item) => `
+        <div class="fragment-item">
+          <div class="fragment-source">${item.source || "本地 LanceDB 书库"}</div>
+          <p class="fragment-text">${item.sentence || item.text || ""}</p>
+        </div>`).join("");
+    }
+
+    function renderCharacterL(json) {
+      lRawJson.textContent = JSON.stringify(json, null, 2);
+      const lexiconHtml = (json.lexicon || []).map((word) => `<span class="lexicon-pill">${word}</span>`).join("");
+      lRendered.innerHTML = `
+        <div class="l-state">STATE // ${json.state || "IDLE"}</div>
+        <p class="l-monologue">${json.monologue || ""}</p>
+        <div class="l-leap"><strong>隐喻跳跃：</strong>${json.leap || ""}</div>
+        <div class="lexicon-list">${lexiconHtml}</div>`;
+    }
+
+    runBtn.addEventListener("click", async () => {
+      const query = queryInput.value.trim();
+      if (!query) return;
+      currentController = new AbortController();
+      const t0 = performance.now();
+      runBtn.disabled = true;
+      abortBtn.disabled = false;
+      searchStatus.textContent = "检索中...";
+      try {
+        const { mode, items } = await fetchTop2Fragments(query, currentController.signal);
+        if (mode === "online") {
+          modeBadge.textContent = "ONLINE · 127.0.0.1:8000";
+          modeBadge.className = "status-pill online";
+          searchStatus.textContent = `命中 ${items.length} 条原句`;
+        } else {
+          modeBadge.textContent = "SANDBOX · 离线兜底模拟";
+          modeBadge.className = "status-pill sandbox";
+          searchStatus.textContent = `本地未响应，已切换沙盒 (${items.length} 条)`;
+        }
+        renderFragments(items);
+        const prompt = buildCharacterLPrompt(query, items);
+        promptPreview.textContent = prompt;
+        tokenEst.textContent = `~${Math.ceil(prompt.length * 0.65)} tokens`;
+        const lOutput = await generateCharacterLOutput(prompt, geminiKeyInput.value.trim(), items, query, currentController.signal);
+        renderCharacterL(lOutput);
+        latencyLabel.textContent = `联调耗时 ${Math.round(performance.now() - t0)} ms`;
+      } catch (err) {
+        searchStatus.textContent = err.name === "AbortError" ? "已中止" : `错误: ${err.message}`;
+      } finally {
+        runBtn.disabled = false;
+        abortBtn.disabled = true;
+        currentController = null;
+      }
+    });
+  </script>
+</body>
+</html>
