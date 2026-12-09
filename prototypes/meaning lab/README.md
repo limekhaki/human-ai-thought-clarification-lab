@@ -34,6 +34,7 @@ prototypes/meaning lab/
 ├── README.md          # 架构说明、网络搭建更新与运行指南
 ├── server.py          # 脱敏版 FastAPI 本地检索桥接服务（支持 1–2 句精准抽取）
 └── requirements.txt   # Python 依赖清单
+├── l_rag_test.html  # 功能验证沙盒：Top-2 书摘抽取与角色 L JSON 联调测试页
 └── wgsa_l_terminal.html # 前端交互终端原型（支持在线 RAG 流式与离线沙盒双模）
 ```
 
@@ -65,6 +66,14 @@ prototypes/meaning lab/
 - **在线/离线双模回退机制**：默认向本地 `127.0.0.1:8000` 的 `/stream_chat` 接口发起流式检索对话；当本地 8000 端口未响应或请求异常（非用户主动中止）时，无缝回退至内置 `SANDBOX_SEEDS` 离线种子独白池，确保纯静态环境亦可完整演示。
 - **演进路线（从纯前端原型到合并 `l_rag_test.html` `top_k=2` 策略）**：从早期仅依赖本地种子独白池的纯前端单文件原型起步，逐步演进为融合 `l_rag_test.html` 中的 `top_k = 2` 轻量化检索策略——每次仅抽取最核心的 2 句原句切片作为引信与来源胶囊，在控制上下文冗余的同时保留语义张力与双模可用性。
 
+
+## WGsA 角色 L × 本地 LanceDB 书库联调（`l_rag_test.html`）
+
+本模块采用「**功能验证沙盒（`l_rag_test.html`）→ 正式交互终端（`wgsa_l_terminal.html`）**」的两段式演进：
+
+- **联调链路（PoC）**：前端输入情境 → 调用 `POST http://127.0.0.1:8000/api/search`（本地 LanceDB + `bge-m3`）→ 固定提取 **Top 2** 书摘原句 → 拼装角色 L JSON 结构化 Prompt → 调用 Gemini API（或离线兜底模拟）返回 `state`、`monologue`、`leap`、`lexicon` 字段。
+- **为什么限制为 Top 2 句**：既控制多轮对话的 Input Token 消耗，又避免冗长切片淹没角色声线、缓解输出同质化，用最精简的书证原句触发隐喻漂移。
+- **与 `wgsa_l_terminal.html` 的分工**：`l_rag_test.html` 负责极简逻辑与 JSON 字段排查；验证成熟后将 `top_k=2` 检索策略反哺合并进正式交互终端 `wgsa_l_terminal.html`。
 ## 脱敏与本地隔离声明
 
 公开仓库仅保留架构说明与脱敏后的通用桥接模板，不上传本机绝对路径、私有 LanceDB 向量库与个人书摘/独白原始语料。
