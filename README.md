@@ -71,3 +71,9 @@ An experimental laboratory exploring how **interactive interfaces**, **physical 
 ## License
 
 [MIT](./LICENSE)
+
+---
+
+### Research & Design Logs | 研究与设计日志
+* **[Devlog (`DEVLOG.md`)](./DEVLOG.md)** — Iterative updates on spatial architecture and diegetic prototypes.
+* **[Design Rationale (`docs/design_rationale.md`)](./docs/design_rationale.md)** — Theoretical defense slices bridging cognitive decentering, atmospheric affordances, and RtD artifacts.
